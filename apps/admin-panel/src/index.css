@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+@import 'overlayscrollbars/overlayscrollbars.css';
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source "./**/*.{js,jsx,ts,tsx}";
+@config "../tailwind.config.js";
+
+@layer base {
+  .font-display {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  .font-outfit { font-family: 'Outfit', sans-serif; }
+  .font-inter { font-family: 'Inter', sans-serif; }
+  .font-urdu { font-family: 'Noto Nastaliq Urdu', serif; }
+
+  body {
+    margin: 0;
+    font-family:
+    'Inter',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  }
+
+  *,
+  *::before,
+  *::after {
+    border-color: oklch(0.87 0 0);
+  }
+
+  .dark *,
+  .dark *::before,
+  .dark *::after {
+    border-color: oklch(0.27 0.006 285.885 / 0.3);
+  }
+}
+
+#root {
+min-height: 100svh;
+}
+
+.os-scrollbar {
+  --os-size: 7px;
+  --os-padding-perpendicular: 2px;
+  --os-padding-axis: 2px;
+  --os-track-border-radius: 4px;
+  --os-handle-border-radius: 4px;
+  --os-handle-bg: oklch(0.55 0.2 277.023 / 0.35);
+  --os-handle-bg-hover: oklch(0.55 0.2 277.023 / 0.55);
+  --os-handle-bg-active: oklch(0.55 0.2 277.023 / 0.7);
+}
+
+.dark .os-scrollbar {
+  --os-handle-bg: oklch(0.7 0.15 277.023 / 0.3);
+  --os-handle-bg-hover: oklch(0.7 0.15 277.023 / 0.5);
+  --os-handle-bg-active: oklch(0.7 0.15 277.023 / 0.65);
+}

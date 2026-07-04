@@ -1,0 +1,23 @@
+@use '../abstracts/variables' as *;
+
+.app-text-center {
+  text-align: center;
+}
+.app-mt-1 {
+  margin-top: $app-spacer * 0.25;
+}
+.app-mt-2 {
+  margin-top: $app-spacer * 0.5;
+}
+.app-mt-3 {
+  margin-top: $app-spacer;
+}
+.app-mb-1 {
+  margin-bottom: $app-spacer * 0.25;
+}
+.app-mb-2 {
+  margin-bottom: $app-spacer * 0.5;
+}
+.app-mb-3 {
+  margin-bottom: $app-spacer;
+}

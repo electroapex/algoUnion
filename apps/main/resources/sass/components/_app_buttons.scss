@@ -1,0 +1,29 @@
+@use 'sass:color';
+@use '../abstracts/variables' as *;
+
+.app-btn {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &--primary {
+    background-color: $app-primary;
+    color: white;
+    &:hover {
+      background-color: color.adjust($app-primary, $lightness: -10%);
+    }
+  }
+
+  &--outline {
+    background: transparent;
+    border: 1px solid $app-primary;
+    color: $app-primary;
+    &:hover {
+      background-color: $app-primary;
+      color: white;
+    }
+  }
+}

@@ -1,0 +1,38 @@
+apps/main/vendor
+apps/main/public/admin-app/
+
+# Dependency directories
+node_modules
+**/node_modules
+
+# Build outputs
+dist
+build
+.next
+out
+public/dashboard
+
+# Coverage and logs
+coverage
+*.log
+
+# IDE and OS files
+.vscode
+.idea
+.DS_Store
+
+# Environment and config files
+.env
+.env.*
+*.local
+
+# Lock files and package managers
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+*.min.*
+*.map
+
+# Ignore specific configs if already formatted
+.prettierrc
+.eslintrc*

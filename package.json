@@ -1,0 +1,29 @@
+{
+  "name": "algo_union",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "admin:build:watch": "cd apps/admin-panel && npm run build:watch",
+    "main:dev": "cd apps/main && composer run dev",
+    "dev": "concurrently -n ADMIN,LARAVEL -c white,yellow \"npm run admin:build:watch\" \"npm run main:dev\"",
+    "format": "prettier --write 'apps/**/*.{js,jsx,ts,tsx,css,scss,json,md}' && cd apps/main && npm run format:php",
+    "format:check": "prettier --check 'apps/**/*.{js,jsx,ts,tsx,css,scss,json,md}' && cd apps/main && npm run format:php:check",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.3",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
+    "prettier": "^3.8.3",
+    "vite": "^8.0.12"
+  },
+  "lint-staged": {
+    "apps/dashboard/**/*.{js,jsx,ts,tsx,css,scss,json,md}": [
+      "prettier --write --ignore-unknown"
+    ],
+    "apps/main/**/*.php": [
+      "php apps/main/vendor/bin/pint --preset=laravel"
+    ]
+  }
+}

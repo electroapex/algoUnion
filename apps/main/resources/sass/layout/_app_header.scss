@@ -1,0 +1,7 @@
+@use '../abstracts/variables' as *;
+
+.app-header {
+  padding: $app-spacer;
+  background-color: $app-light;
+  border-bottom: 1px solid rgba($app-dark, 0.1);
+}
