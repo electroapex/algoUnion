@@ -8,12 +8,13 @@ import { GetRecruitersStatsRepository } from "./get_recruiters_stats/GetRecruite
  */
 export class RecruitersRepository {
   /**
-   * Retrieves a list of active partner recruiters.
-   * @returns {Promise<import("../types").Recruiter[]>}
+   * Retrieves a paginated list of active partner recruiters.
+   * @param {object} params Pagination and filter parameters.
+   * @returns {Promise<{ data: import("../types").Recruiter[], current_page: number, last_page: number, total: number }>}
    */
-  async getRecruiters() {
+  async getRecruiters(params = {}) {
     return new Promise((resolve, reject) => {
-      new GetRecruitersRepository()
+      new GetRecruitersRepository(params)
         .addOnSuccessListener(resolve)
         .addOnFailureListener(reject)
         .addOnServerExceptionListener(reject)

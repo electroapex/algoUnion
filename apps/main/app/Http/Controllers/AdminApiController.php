@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\JwtHelper;
 use App\Models\User;
 use Carbon\Carbon;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class AdminApiController extends Controller
 {
@@ -27,6 +31,21 @@ class AdminApiController extends Controller
         );
     }
 
+    public function __construct()
+    {
+        $authHeader = request()->header('Authorization');
+        if ($authHeader && preg_match('/Bearer\s(\S+)/i', $authHeader, $matches)) {
+            $token = $matches[1];
+            $payload = JwtHelper::verify($token);
+            if ($payload && isset($payload['sub'])) {
+                $user = User::find($payload['sub']);
+                if ($user) {
+                    Auth::setUser($user);
+                }
+            }
+        }
+    }
+
     // --- Authentication ---
     public function login(Request $request)
     {
@@ -41,7 +60,15 @@ class AdminApiController extends Controller
         if ($user && $user->password === $request->password) {
             Auth::login($user);
 
+            $token = JwtHelper::generate([
+                'sub' => $user->id,
+                'email' => $user->email,
+                'role' => $user->role,
+                'exp' => time() + 86400,
+            ]);
+
             return response()->json([
+                'token' => $token,
                 'session' => [
                     'user' => [
                         'id' => (string) $user->id,
@@ -65,6 +92,56 @@ class AdminApiController extends Controller
     public function logout()
     {
         Auth::logout();
+
+        return response()->json(['success' => true]);
+    }
+
+    public function forgotPassword(Request $request)
+    {
+        $request->validate(['email' => 'required|email']);
+
+        $user = User::where('email', $request->email)->first();
+        if (! $user) {
+            // Return success anyway to prevent email enumeration
+            return response()->json(['success' => true]);
+        }
+
+        $token = Str::random(64);
+        DB::table('password_reset_tokens')->updateOrInsert(
+            ['email' => $user->email],
+            ['token' => $token, 'created_at' => now()]
+        );
+
+        // Mocking email sending for now as per plan
+        Log::info("Password reset token for {$user->email}: {$token}");
+
+        return response()->json(['success' => true]);
+    }
+
+    public function resetPassword(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email',
+            'token' => 'required',
+            'password' => 'required|min:6',
+        ]);
+
+        $reset = DB::table('password_reset_tokens')
+            ->where('email', $request->email)
+            ->where('token', $request->token)
+            ->first();
+
+        if (! $reset) {
+            return response()->json(['message' => 'Invalid or expired reset token.'], 400);
+        }
+
+        $user = User::where('email', $request->email)->first();
+        if ($user) {
+            $user->password = $request->password; // Plain text per project rules
+            $user->save();
+        }
+
+        DB::table('password_reset_tokens')->where('email', $request->email)->delete();
 
         return response()->json(['success' => true]);
     }
@@ -258,26 +335,53 @@ class AdminApiController extends Controller
     }
 
     // --- Applications ---
-    public function getApplications()
+    public function getApplications(Request $request)
     {
-        $apps = DB::table('applications')
-            ->orderBy('created_at', 'desc')
-            ->get()
-            ->map(function ($app) {
-                return [
-                    'id' => $app->id,
-                    'name' => $app->full_name,
-                    'email' => $app->email,
-                    'program' => $app->domain,
-                    'city' => $app->city,
-                    'applied' => $app->created_at ? Carbon::parse($app->created_at)->toDateString() : now()->toDateString(),
-                    'status' => $app->status,
-                    'score' => $app->score,
-                    'skills' => array_filter(array_map('trim', explode(',', $app->technical_skills))),
-                ];
-            });
+        $query = DB::table('applications');
 
-        return response()->json($apps);
+        if ($request->has('q') && ! empty($request->input('q'))) {
+            $q = $request->input('q');
+            $query->where(function ($b) use ($q) {
+                $b->where('full_name', 'like', "%{$q}%")
+                    ->orWhere('email', 'like', "%{$q}%")
+                    ->orWhere('id', 'like', "%{$q}%");
+            });
+        }
+
+        if ($request->has('status') && $request->input('status') !== 'all') {
+            $query->where('status', $request->input('status'));
+        }
+
+        if ($request->has('program') && $request->input('program') !== 'all') {
+            $query->where('domain', $request->input('program'));
+        }
+
+        $sortBy = $request->input('sortBy', 'created_at');
+        $order = $request->input('order', 'desc');
+
+        // simple safeguard
+        $allowedSorts = ['created_at', 'full_name', 'score', 'status', 'domain'];
+        if (! in_array($sortBy, $allowedSorts)) {
+            $sortBy = 'created_at';
+        }
+
+        $paginator = $query->orderBy($sortBy, $order)->paginate($request->input('limit', 15));
+
+        $paginator->getCollection()->transform(function ($app) {
+            return [
+                'id' => $app->id,
+                'name' => $app->full_name,
+                'email' => $app->email,
+                'program' => $app->domain,
+                'city' => $app->city,
+                'applied' => $app->created_at ? Carbon::parse($app->created_at)->toDateString() : now()->toDateString(),
+                'status' => $app->status,
+                'score' => $app->score,
+                'skills' => array_filter(array_map('trim', explode(',', $app->technical_skills))),
+            ];
+        });
+
+        return response()->json($paginator);
     }
 
     public function getApplicationsStats()
@@ -404,11 +508,9 @@ class AdminApiController extends Controller
     }
 
     // --- Programs ---
-    public function getPrograms()
+    public function getPrograms(Request $request)
     {
-        $programs = DB::table('programs')->whereNull('deleted_at')->get();
-
-        return response()->json($programs);
+        return response()->json($this->paginateTable($request, 'programs', ['name', 'track', 'location']));
     }
 
     public function getProgramsStats()
@@ -464,11 +566,13 @@ class AdminApiController extends Controller
     }
 
     // --- Students ---
-    public function getStudents()
+    public function getStudents(Request $request)
     {
-        $students = DB::table('students')->whereNull('deleted_at')->get();
-
-        return response()->json($students);
+        return response()->json($this->paginateTable(
+            $request,
+            'students',
+            ['name', 'email', 'university', 'id']
+        ));
     }
 
     public function getStudentsStats()
@@ -529,9 +633,9 @@ class AdminApiController extends Controller
     }
 
     // --- Interviews ---
-    public function getInterviews()
+    public function getInterviews(Request $request)
     {
-        return response()->json(DB::table('interviews')->get());
+        return response()->json($this->paginateTable($request, 'interviews', ['candidate_name', 'role', 'interviewer_name']));
     }
 
     public function getInterviewsStats()
@@ -589,9 +693,9 @@ class AdminApiController extends Controller
     }
 
     // --- Recruiters ---
-    public function getRecruiters()
+    public function getRecruiters(Request $request)
     {
-        return response()->json(DB::table('recruiters')->get());
+        return response()->json($this->paginateTable($request, 'recruiters', ['name', 'company', 'email']));
     }
 
     public function getRecruitersStats()
@@ -632,9 +736,9 @@ class AdminApiController extends Controller
     }
 
     // --- Blog ---
-    public function getPosts()
+    public function getPosts(Request $request)
     {
-        return response()->json(DB::table('blog_posts')->get());
+        return response()->json($this->paginateTable($request, 'blog_posts', ['title', 'author', 'category']));
     }
 
     public function getPostStats()
@@ -718,9 +822,9 @@ class AdminApiController extends Controller
     }
 
     // --- Announcements ---
-    public function getAnnouncements()
+    public function getAnnouncements(Request $request)
     {
-        return response()->json(DB::table('announcements')->get());
+        return response()->json($this->paginateTable($request, 'announcements', ['title', 'audience']));
     }
 
     public function getAnnouncementsStats()
@@ -936,5 +1040,61 @@ class AdminApiController extends Controller
         }
 
         return response()->json(['message' => 'No file uploaded'], 400);
+    }
+
+    protected function paginateTable(Request $request, $tableName, $searchFields, $mapCallback = null)
+    {
+        $query = DB::table($tableName);
+        if (Schema::hasColumn($tableName, 'deleted_at')) {
+            $query->whereNull('deleted_at');
+        }
+
+        if ($request->has('q') && ! empty($request->input('q'))) {
+            $q = $request->input('q');
+            $query->where(function ($b) use ($q, $searchFields) {
+                foreach ($searchFields as $idx => $field) {
+                    if ($idx === 0) {
+                        $b->where($field, 'like', "%{$q}%");
+                    } else {
+                        $b->orWhere($field, 'like', "%{$q}%");
+                    }
+                }
+            });
+        }
+
+        $filters = $request->except(['q', 'sortBy', 'order', 'page', 'limit']);
+        foreach ($filters as $key => $value) {
+            if ($value !== 'all' && $value !== null && $value !== '') {
+                // If it's a known filter
+                $query->where($key, $value);
+            }
+        }
+
+        $sortBy = $request->input('sortBy', 'created_at');
+        $order = $request->input('order', 'desc');
+
+        $limit = $request->input('limit', 15);
+
+        if ($limit === 'all') {
+            $data = $query->orderBy($sortBy, $order)->get();
+            if ($mapCallback) {
+                $data->transform($mapCallback);
+            }
+
+            return response()->json([
+                'data' => $data,
+                'total' => $data->count(),
+                'current_page' => 1,
+                'last_page' => 1,
+            ]);
+        }
+
+        $paginator = $query->orderBy($sortBy, $order)->paginate($limit);
+
+        if ($mapCallback) {
+            $paginator->getCollection()->transform($mapCallback);
+        }
+
+        return $paginator;
     }
 }

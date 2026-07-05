@@ -41,7 +41,7 @@ class ApplyController extends Controller
             'prev_internship' => 'nullable|string|max:255',
             'freelancing' => 'nullable|string|max:255',
             'work_experience' => 'nullable|string|max:255',
-            'years_experience' => 'nullable|integer|min:1',
+            'years_experience' => 'nullable|numeric|min:0',
         ];
 
         // Conditional validation rules for dynamic education histories
@@ -66,7 +66,7 @@ class ApplyController extends Controller
             $rules['university.*.degree_title'] = 'required|string|max:100';
             $rules['university.*.semester'] = 'required|string|max:50';
             $rules['university.*.cgpa'] = 'required|string|max:50';
-            $rules['university.*.graduation_year'] = 'required|integer|min:1900|max:'.(date('Y') + 10);
+            $rules['university.*.graduation_year'] = 'nullable|integer|min:1900|max:'.(date('Y') + 10);
             $rules['university.*.major'] = 'required|string|max:100';
         }
 
@@ -83,8 +83,8 @@ class ApplyController extends Controller
             'cnic.regex' => 'CNIC must be formatted as XXXXX-XXXXXXX-X or 13 digits.',
             'country.regex' => 'Country must be Pakistan.',
             'city.regex' => 'City name must contain only alphabetic characters.',
-            'years_experience.min' => 'Years of experience must be at least 1.',
-            'years_experience.integer' => 'Years of experience must be a whole number.',
+            'years_experience.min' => 'Years of experience cannot be negative.',
+            'years_experience.numeric' => 'Years of experience must be a valid number.',
         ];
 
         $validator = Validator::make($request->all(), $rules, $messages);

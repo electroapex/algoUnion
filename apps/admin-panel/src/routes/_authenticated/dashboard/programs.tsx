@@ -7,6 +7,11 @@ import {
   Calendar,
   MapPin,
   MoreVertical,
+  Search,
+  Download,
+  SlidersHorizontal,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PageHeader, StatTile } from "@/components/admin/PageHeader";
@@ -25,11 +30,24 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { programsRepository, Program, ProgramStatus } from "@/repositories";
+import { exportToCSV } from "@/lib/export";
 
 export const Route = createFileRoute("/_authenticated/dashboard/programs")({
   component: ProgramsPage,
@@ -51,12 +69,35 @@ function ProgramsPage() {
   const [location, setLocation] = useState("");
   const [seats, setSeats] = useState(12);
   const [duration, setDuration] = useState("8 weeks");
+  const [formStatus, setFormStatus] = useState<ProgramStatus>("draft");
+
+  // Filter states
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("all");
+  const [sortBy, setSortBy] = useState("name");
+  const [order, setOrder] = useState("asc");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(15);
 
   // Queries
-  const { data: programs = [], isLoading: isProgramsLoading } = useQuery({
-    queryKey: ["programs"],
-    queryFn: () => programsRepository.getPrograms(),
+  const { data: programsData, isLoading: isProgramsLoading } = useQuery({
+    queryKey: ["programs", page, limit, query, status, sortBy, order],
+    queryFn: () => programsRepository.getPrograms({
+      page,
+      limit,
+      q: query || undefined,
+      status: status !== "all" ? status : undefined,
+      sortBy: sortBy !== "name" ? sortBy : undefined,
+      order: order !== "asc" ? order : undefined,
+    }),
   });
+
+  const programs = programsData?.data || [];
+  const pagination = programsData ? {
+    current_page: programsData.current_page,
+    last_page: programsData.last_page,
+    total: programsData.total,
+  } : null;
 
   const { data: stats, isLoading: isStatsLoading } = useQuery({
     queryKey: ["programs-stats"],
@@ -65,7 +106,7 @@ function ProgramsPage() {
 
   // Mutations
   const createMutation = useMutation({
-    mutationFn: (newProgram: Omit<Program, "id" | "applied" | "status">) =>
+    mutationFn: (newProgram: Omit<Program, "id" | "applied">) =>
       programsRepository.createProgram(newProgram),
     onSuccess: () => {
       toast.success("Program created");
@@ -77,6 +118,7 @@ function ProgramsPage() {
       setLocation("");
       setSeats(12);
       setDuration("8 weeks");
+      setFormStatus("draft");
     },
     onError: (err: Error) => {
       toast.error(err.message || "Failed to create program");
@@ -107,11 +149,27 @@ function ProgramsPage() {
       seats,
       starts: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10), // 2 weeks out
       duration,
+      status: formStatus,
     });
   };
 
   const handleDelete = (id: string) => {
     deleteMutation.mutate(id);
+  };
+
+  const handleExport = async () => {
+    try {
+      const allData = await programsRepository.getPrograms({
+        limit: "all",
+        q: query || undefined,
+        status: status !== "all" ? status : undefined,
+        sortBy: sortBy !== "name" ? sortBy : undefined,
+        order: order !== "asc" ? order : undefined,
+      });
+      exportToCSV(allData.data, "programs_export.csv");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to export data");
+    }
   };
 
   return (
@@ -166,6 +224,83 @@ function ProgramsPage() {
             />
           </>
         )}
+      </div>
+
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex-1 sm:max-w-xs">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search programs..."
+            className="h-10 pl-9 rounded-xl"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="h-10 rounded-xl">
+                <SlidersHorizontal className="mr-2 h-4 w-4" /> Advanced Filters
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-80 rounded-2xl p-4">
+              <div className="space-y-4">
+                <h4 className="font-medium">Filter programs</h4>
+                <div className="space-y-2">
+                  <Label>Status</Label>
+                  <Select value={status} onValueChange={(val) => { setStatus(val); setPage(1); }}>
+                    <SelectTrigger className="rounded-xl">
+                      <SelectValue placeholder="All statuses" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All statuses</SelectItem>
+                      <SelectItem value="open">Open</SelectItem>
+                      <SelectItem value="closed">Closed</SelectItem>
+                      <SelectItem value="draft">Draft</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-2">
+                    <Label>Sort By</Label>
+                    <Select value={sortBy} onValueChange={(val) => { setSortBy(val); setPage(1); }}>
+                      <SelectTrigger className="rounded-xl">
+                        <SelectValue placeholder="Sort" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="name">Name</SelectItem>
+                        <SelectItem value="starts">Start Date</SelectItem>
+                        <SelectItem value="seats">Seats</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Order</Label>
+                    <Select value={order} onValueChange={(val) => { setOrder(val); setPage(1); }}>
+                      <SelectTrigger className="rounded-xl">
+                        <SelectValue placeholder="Order" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="asc">Ascending</SelectItem>
+                        <SelectItem value="desc">Descending</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+          <Button
+            variant="outline"
+            className="h-10 rounded-xl"
+            onClick={handleExport}
+          >
+            <Download className="mr-2 h-4 w-4" /> Export CSV
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -267,6 +402,37 @@ function ProgramsPage() {
         </div>
       )}
 
+      {pagination && pagination.last_page > 1 && (
+        <div className="mt-6 flex items-center justify-between border-t border-border/60 pt-4">
+          <div className="text-sm text-muted-foreground">
+            Showing <span className="font-medium text-foreground">{programs.length}</span> of <span className="font-medium text-foreground">{pagination.total}</span> programs
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 rounded-lg"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page === 1}
+            >
+              <ChevronLeft className="h-4 w-4 mr-1" /> Prev
+            </Button>
+            <div className="text-sm font-medium">
+              Page {page} of {pagination.last_page}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 rounded-lg"
+              onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
+              disabled={page === pagination.last_page}
+            >
+              Next <ChevronRight className="h-4 w-4 ml-1" />
+            </Button>
+          </div>
+        </div>
+      )}
+
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg rounded-2xl">
           <DialogHeader>
@@ -326,6 +492,19 @@ function ProgramsPage() {
                   onChange={(e) => setDuration(e.target.value)}
                 />
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Status</Label>
+              <Select value={formStatus} onValueChange={(val) => setFormStatus(val as ProgramStatus)}>
+                <SelectTrigger className="rounded-xl">
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="draft">Draft</SelectItem>
+                  <SelectItem value="open">Open</SelectItem>
+                  <SelectItem value="closed">Closed</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <DialogFooter>

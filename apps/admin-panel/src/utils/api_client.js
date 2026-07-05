@@ -4,6 +4,22 @@ const BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "https://api.algounion.com/v1";
 const API_KEY = import.meta.env.VITE_API_KEY || "placeholder_api_key";
 
+// Intercept all requests to inject JWT
+axios.interceptors.request.use((config) => {
+  const data = localStorage.getItem("au-admin-session");
+  if (data) {
+    try {
+      const session = JSON.parse(data);
+      if (session?.token) {
+        config.headers["Authorization"] = `Bearer ${session.token}`;
+      }
+    } catch (e) {
+      // ignore
+    }
+  }
+  return config;
+});
+
 /**
  * Constructs the full URL endpoint for a relative route.
  * @param {string} route Relative route path.

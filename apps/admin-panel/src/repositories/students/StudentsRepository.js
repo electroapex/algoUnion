@@ -10,11 +10,12 @@ import { GetStudentsStatsRepository } from "./get_students_stats/GetStudentsStat
 export class StudentsRepository {
   /**
    * Retrieves all admitted/graduated students.
-   * @returns {Promise<import("../types").Student[]>}
+   * @param {object} params Query parameters for pagination and filtering.
+   * @returns {Promise<any>}
    */
-  async getStudents() {
+  async getStudents(params = {}) {
     return new Promise((resolve, reject) => {
-      new GetStudentsRepository()
+      new GetStudentsRepository(params)
         .addOnSuccessListener(resolve)
         .addOnFailureListener(reject)
         .addOnServerExceptionListener(reject)

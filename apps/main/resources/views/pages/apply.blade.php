@@ -228,7 +228,7 @@
               </div>
               <div>
                 <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Years of Experience</label>
-                <input type="number" name="years_experience" min="1" step="1" class="w-full rounded-xl glass px-4 py-3 text-sm outline-none transition-all focus:ring-2 focus:ring-brand" />
+                <input type="number" name="years_experience" min="0" step="0.1" placeholder="e.g. 1.5" class="w-full rounded-xl glass px-4 py-3 text-sm outline-none transition-all focus:ring-2 focus:ring-brand" />
               </div>
             </div>
           </div>

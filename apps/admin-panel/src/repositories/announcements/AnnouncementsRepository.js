@@ -11,9 +11,9 @@ export class AnnouncementsRepository {
    * Retrieves a list of sent and scheduled system announcements.
    * @returns {Promise<import("../types").Announcement[]>}
    */
-  async getAnnouncements() {
+  async getAnnouncements(params = {}) {
     return new Promise((resolve, reject) => {
-      new GetAnnouncementsRepository()
+      new GetAnnouncementsRepository(params)
         .addOnSuccessListener(resolve)
         .addOnFailureListener(reject)
         .addOnServerExceptionListener(reject)

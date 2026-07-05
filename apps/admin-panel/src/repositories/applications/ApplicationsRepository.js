@@ -12,9 +12,9 @@ export class ApplicationsRepository {
    * Fetches all application records from the backend.
    * @returns {Promise<import("../types").Application[]>}
    */
-  async getApplications() {
+  async getApplications(params = {}) {
     return new Promise((resolve, reject) => {
-      new GetApplicationsRepository()
+      new GetApplicationsRepository(params)
         .addOnSuccessListener(resolve)
         .addOnFailureListener(reject)
         .addOnServerExceptionListener(reject)

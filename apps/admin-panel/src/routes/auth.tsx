@@ -35,16 +35,11 @@ export const Route = createFileRoute('/auth')({
   component: AuthPage,
 });
 
-const MODES = {
-  LOGIN: 'login',
-  FORGOT_PASSWORD: 'forgot',
-};
-
-// eslint-disable-next-line react-refresh/only-export-components
-function AuthPage() {
+export function AuthPage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState(MODES.LOGIN);
+  const [mode, setMode] = useState('login');
   const [loading, setLoading] = useState(false);
+
   const setUser = useAuthStore((state) => state.setUser);
 
   useEffect(() => {
@@ -68,18 +63,15 @@ function AuthPage() {
             <div className="text-center">
               <h1 className="font-display text-2xl font-bold tracking-tight">Algo Union Admin</h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                {mode === MODES.LOGIN ? 'Sign in to your admin account' : 'Reset your password'}
+                {mode === 'login' ? 'Sign in to your admin account' : 'Reset your password'}
               </p>
             </div>
           </div>
 
           <div className="glass-panel rounded-3xl p-8">
-            {mode === MODES.LOGIN ? (
+            {mode === 'login' ? (
               <form
-                method="POST"
-                onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
-                  e.preventDefault();
-                  const formData = new FormData(e.currentTarget);
+                action={async (formData: FormData) => {
                   const email = formData.get('email') as string;
                   const password = formData.get('password') as string;
 
@@ -96,7 +88,7 @@ function AuthPage() {
                       password: parsed.data.password,
                     });
 
-                    const { session, user } = response.data;
+                    const { token, session, user } = response.data;
                     const mappedUser = {
                       ...user,
                       role: 'authenticated',
@@ -105,7 +97,7 @@ function AuthPage() {
                       app_metadata: { role: user.role },
                     };
 
-                    const mappedSession = { ...session, user: mappedUser };
+                    const mappedSession = { ...session, user: mappedUser, token };
                     localStorage.setItem('au-admin-session', JSON.stringify(mappedSession));
 
                     setUser(mappedUser);
@@ -144,9 +136,11 @@ function AuthPage() {
                     <Label htmlFor="password">Password</Label>
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.preventDefault();
+                        console.log('Forgot clicked');
                         setLoading(false);
-                        setMode(MODES.FORGOT_PASSWORD);
+                        setMode('forgot');
                       }}
                       className="text-xs font-medium text-primary hover:underline"
                     >
@@ -190,10 +184,7 @@ function AuthPage() {
               </form>
             ) : (
               <form
-                method="POST"
-                onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
-                  e.preventDefault();
-                  const formData = new FormData(e.currentTarget);
+                action={async (formData: FormData) => {
                   const email = formData.get('email') as string;
 
                   const parsed = z.string().email().safeParse(email);
@@ -203,12 +194,15 @@ function AuthPage() {
                   }
                   setLoading(true);
 
-                  // Mock forgot password for now, or update it later if backend has it.
-                  setTimeout(() => {
-                    setLoading(false);
+                  try {
+                    await axios.post('/admin/api/forgot-password', { email });
                     toast.success('Password reset link sent — check your email');
-                    setMode(MODES.LOGIN);
-                  }, 1000);
+                    setMode('login');
+                  } catch (error: any) {
+                    toast.error(error.response?.data?.message || 'Failed to send reset link');
+                  } finally {
+                    setLoading(false);
+                  }
                 }}
                 className="space-y-5"
               >
@@ -238,7 +232,7 @@ function AuthPage() {
                   type="button"
                   onClick={() => {
                     setLoading(false);
-                    setMode(MODES.LOGIN);
+                    setMode('login');
                   }}
                   className="block w-full cursor-pointer text-center text-sm text-muted-foreground hover:text-foreground"
                 >

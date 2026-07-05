@@ -156,15 +156,19 @@ export function initApplyWizard() {
                 </div>
                 <div>
                   <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Current Semester / Status <span class="text-red-500">*</span></label>
-                  <input type="text" name="university[${index}][semester]" placeholder="e.g. 6th Semester, Graduated" required class="w-full rounded-xl glass px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand" />
+                  <select name="university[${index}][semester]" required class="w-full rounded-xl glass px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand university-status-select cursor-pointer">
+                    <option value="">Select Status</option>
+                    <option value="Completed">Completed / Graduated</option>
+                    <option value="In Progress">In Progress</option>
+                  </select>
                 </div>
                 <div>
                   <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">CGPA <span class="text-red-500">*</span></label>
                   <input type="text" name="university[${index}][cgpa]" required class="w-full rounded-xl glass px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand" />
                 </div>
-                <div>
+                <div class="completion-year-container">
                   <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Graduation / Completion Year <span class="text-red-500">*</span></label>
-                  <select name="university[${index}][graduation_year]" required class="w-full rounded-xl glass px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand cursor-pointer">
+                  <select name="university[${index}][graduation_year]" required class="w-full rounded-xl glass px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand cursor-pointer completion-year-select">
                     ${getYearOptions(70, 10)}
                   </select>
                 </div>
@@ -252,6 +256,27 @@ export function initApplyWizard() {
             if (btn) {
                 const card = btn.closest('.education-card');
                 if (card) card.remove();
+            }
+        });
+
+        // Event delegation for university status change
+        eduContainer.addEventListener('change', (e) => {
+            if (e.target.classList.contains('university-status-select')) {
+                const card = e.target.closest('.education-card');
+                if (card) {
+                    const yearContainer = card.querySelector('.completion-year-container');
+                    const yearSelect = card.querySelector('.completion-year-select');
+                    if (yearContainer && yearSelect) {
+                        if (e.target.value === 'In Progress') {
+                            yearContainer.classList.add('hidden');
+                            yearSelect.removeAttribute('required');
+                            yearSelect.value = '';
+                        } else {
+                            yearContainer.classList.remove('hidden');
+                            yearSelect.setAttribute('required', 'true');
+                        }
+                    }
+                }
             }
         });
     }

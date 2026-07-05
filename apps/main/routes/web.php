@@ -54,6 +54,8 @@ Route::prefix('admin/api')->group(function () {
     // Auth
     Route::post('/login', [AdminApiController::class, 'login']);
     Route::post('/logout', [AdminApiController::class, 'logout']);
+    Route::post('/forgot-password', [AdminApiController::class, 'forgotPassword']);
+    Route::post('/reset-password', [AdminApiController::class, 'resetPassword']);
     Route::get('/me', [AdminApiController::class, 'me']);
     Route::post('/settings/password', [AdminApiController::class, 'updatePassword']);
 

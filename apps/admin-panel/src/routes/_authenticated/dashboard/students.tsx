@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   GraduationCap,
   Search,
   Plus,
   Mail,
+  Download,
+  SlidersHorizontal
 } from "lucide-react";
 
 const Github = (props: React.SVGProps<SVGSVGElement>) => (
@@ -34,8 +36,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { studentsRepository, Student } from "@/repositories";
+import { exportToCSV } from "@/lib/export";
 
 export const Route = createFileRoute("/_authenticated/dashboard/students")({
   component: StudentsPage,
@@ -51,13 +68,44 @@ function StudentsPage() {
   const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
   const [uni, setUni] = useState("all");
+  const [status, setStatus] = useState("all");
+  const [sortBy, setSortBy] = useState("name");
+  const [order, setOrder] = useState("asc");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(15);
   const [view, setView] = useState<"grid" | "table">("grid");
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [newStudent, setNewStudent] = useState({
+    name: "",
+    email: "",
+    university: "",
+    degree: "",
+    batch: "",
+    status: "active" as "active" | "graduated" | "on-hold",
+    cgpa: "",
+    skills: "",
+  });
 
   // Queries
-  const { data: students = [], isLoading: isStudentsLoading } = useQuery({
-    queryKey: ["students"],
-    queryFn: () => studentsRepository.getStudents(),
+  const { data: studentsData, isLoading: isStudentsLoading } = useQuery({
+    queryKey: ["students", page, limit, query, uni, status, sortBy, order],
+    queryFn: () => studentsRepository.getStudents({
+      page,
+      limit,
+      q: query || undefined,
+      university: uni !== "all" ? uni : undefined,
+      status: status !== "all" ? status : undefined,
+      sortBy: sortBy !== "name" ? sortBy : undefined,
+      order: order !== "asc" ? order : undefined,
+    }),
   });
+
+  const students = studentsData?.data || [];
+  const pagination = studentsData ? {
+    current_page: studentsData.current_page,
+    last_page: studentsData.last_page,
+    total: studentsData.total,
+  } : null;
 
   const { data: stats, isLoading: isStatsLoading } = useQuery({
     queryKey: ["students-stats"],
@@ -72,38 +120,56 @@ function StudentsPage() {
       toast.success("Student added");
       queryClient.invalidateQueries({ queryKey: ["students"] });
       queryClient.invalidateQueries({ queryKey: ["students-stats"] });
+      setIsDialogOpen(false);
+      setNewStudent({
+        name: "",
+        email: "",
+        university: "",
+        degree: "",
+        batch: "",
+        status: "active",
+        cgpa: "",
+        skills: "",
+      });
     },
     onError: (err: Error) => {
       toast.error(err.message || "Failed to add student");
     },
   });
 
-  const handleAddMock = () => {
-    // Interactive trigger for mock additions
+  const handleAddSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newStudent.name || !newStudent.email || !newStudent.university) {
+      toast.error("Please fill in the required fields (Name, Email, University).");
+      return;
+    }
     createMutation.mutate({
-      name: `New Talent #${students.length + 1}`,
-      email: `talent.${students.length + 1}@example.com`,
-      university: "NUST",
-      degree: "BSCS",
-      batch: "2024",
-      status: "active",
-      cgpa: 3.7,
-      skills: ["React", "TypeScript"],
+      name: newStudent.name,
+      email: newStudent.email,
+      university: newStudent.university,
+      degree: newStudent.degree,
+      batch: newStudent.batch,
+      status: newStudent.status,
+      cgpa: parseFloat(newStudent.cgpa) || 0,
+      skills: newStudent.skills.split(",").map(s => s.trim()).filter(Boolean),
     });
   };
 
-  const filtered = useMemo(() => {
-    return students.filter((s) => {
-      const q = query.toLowerCase();
-      if (q && !`${s.name} ${s.email}`.toLowerCase().includes(q)) return false;
-      if (uni !== "all" && s.university !== uni) return false;
-      return true;
-    });
-  }, [students, query, uni]);
-
-  const unis = useMemo(() => {
-    return Array.from(new Set(students.map((s) => s.university)));
-  }, [students]);
+  const handleExportCsv = async () => {
+    try {
+      const res = await studentsRepository.getStudents({
+        limit: "all",
+        q: query,
+        status: status !== "all" ? status : undefined,
+        sortBy,
+        order,
+      });
+      exportToCSV(res.data, "students_export.csv");
+      toast.success("Exported CSV successfully");
+    } catch (e) {
+      toast.error("Failed to export data");
+    }
+  };
 
   return (
     <div>
@@ -113,6 +179,14 @@ function StudentsPage() {
         icon={GraduationCap}
         actions={
           <>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 rounded-xl border-border/60"
+              onClick={handleExportCsv}
+            >
+              <Download className="mr-2 h-4 w-4" /> Export CSV
+            </Button>
             <div className="flex items-center rounded-xl border border-border/60 p-1">
               <Button
                 size="sm"
@@ -131,12 +205,115 @@ function StudentsPage() {
                 Table
               </Button>
             </div>
-            <Button
-              className="rounded-xl gradient-primary text-primary-foreground border-0"
-              onClick={handleAddMock}
-            >
-              <Plus className="mr-2 h-4 w-4" /> Add student
-            </Button>
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="rounded-xl gradient-primary text-primary-foreground border-0">
+                  <Plus className="mr-2 h-4 w-4" /> Add student
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[425px]">
+                <form onSubmit={handleAddSubmit}>
+                  <DialogHeader>
+                    <DialogTitle>Add Student</DialogTitle>
+                  </DialogHeader>
+                  <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="name" className="text-right">Name</Label>
+                      <Input
+                        id="name"
+                        value={newStudent.name}
+                        onChange={(e) => setNewStudent({ ...newStudent, name: e.target.value })}
+                        className="col-span-3"
+                        required
+                      />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="email" className="text-right">Email</Label>
+                      <Input
+                        id="email"
+                        type="email"
+                        value={newStudent.email}
+                        onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })}
+                        className="col-span-3"
+                        required
+                      />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="university" className="text-right">University</Label>
+                      <Input
+                        id="university"
+                        value={newStudent.university}
+                        onChange={(e) => setNewStudent({ ...newStudent, university: e.target.value })}
+                        className="col-span-3"
+                        required
+                      />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="degree" className="text-right">Degree</Label>
+                      <Input
+                        id="degree"
+                        value={newStudent.degree}
+                        onChange={(e) => setNewStudent({ ...newStudent, degree: e.target.value })}
+                        className="col-span-3"
+                      />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="batch" className="text-right">Batch</Label>
+                      <Input
+                        id="batch"
+                        value={newStudent.batch}
+                        onChange={(e) => setNewStudent({ ...newStudent, batch: e.target.value })}
+                        className="col-span-3"
+                      />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="status" className="text-right">Status</Label>
+                      <div className="col-span-3">
+                        <Select
+                          value={newStudent.status}
+                          onValueChange={(val: any) => setNewStudent({ ...newStudent, status: val })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select status" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="active">Active</SelectItem>
+                            <SelectItem value="graduated">Graduated</SelectItem>
+                            <SelectItem value="on-hold">On Hold</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="cgpa" className="text-right">CGPA</Label>
+                      <Input
+                        id="cgpa"
+                        type="number"
+                        step="0.01"
+                        value={newStudent.cgpa}
+                        onChange={(e) => setNewStudent({ ...newStudent, cgpa: e.target.value })}
+                        className="col-span-3"
+                      />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="skills" className="text-right">Skills</Label>
+                      <Input
+                        id="skills"
+                        value={newStudent.skills}
+                        onChange={(e) => setNewStudent({ ...newStudent, skills: e.target.value })}
+                        placeholder="React, TypeScript..."
+                        className="col-span-3"
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button type="submit" disabled={createMutation.isPending}>
+                      Save changes
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
           </>
         }
       />
@@ -185,23 +362,77 @@ function StudentsPage() {
           <Input
             placeholder="Search students..."
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
             className="h-10 rounded-xl pl-9"
           />
         </div>
-        <Select value={uni} onValueChange={setUni}>
+        <Select value={uni} onValueChange={(val) => { setUni(val); setPage(1); }}>
           <SelectTrigger className="h-10 w-full rounded-xl sm:w-[220px]">
-            <SelectValue />
+            <SelectValue placeholder="University" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All universities</SelectItem>
-            {unis.map((u) => (
-              <SelectItem key={u} value={u}>
-                {u}
-              </SelectItem>
-            ))}
+            <SelectItem value="NUST">NUST</SelectItem>
+            <SelectItem value="FAST">FAST</SelectItem>
+            <SelectItem value="LUMS">LUMS</SelectItem>
+            <SelectItem value="GIKI">GIKI</SelectItem>
           </SelectContent>
         </Select>
+
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className="h-10 rounded-xl border-border/60">
+              <SlidersHorizontal className="mr-2 h-4 w-4" /> Filters
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-80 rounded-2xl p-4" align="end">
+            <div className="space-y-4">
+              <h4 className="font-medium">Advanced Filters</h4>
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-muted-foreground">Status</label>
+                <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1); }}>
+                  <SelectTrigger className="rounded-xl">
+                    <SelectValue placeholder="Select Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Any Status</SelectItem>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="graduated">Graduated</SelectItem>
+                    <SelectItem value="on-hold">On Hold</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-muted-foreground">Sort By</label>
+                <Select value={sortBy} onValueChange={(v) => { setSortBy(v); setPage(1); }}>
+                  <SelectTrigger className="rounded-xl">
+                    <SelectValue placeholder="Sort by" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="name">Name</SelectItem>
+                    <SelectItem value="cgpa">CGPA</SelectItem>
+                    <SelectItem value="created_at">Date Added</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-muted-foreground">Order</label>
+                <Select value={order} onValueChange={(v) => { setOrder(v); setPage(1); }}>
+                  <SelectTrigger className="rounded-xl">
+                    <SelectValue placeholder="Order" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="asc">Ascending</SelectItem>
+                    <SelectItem value="desc">Descending</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
 
       {isStudentsLoading ? (
@@ -215,7 +446,7 @@ function StudentsPage() {
         </div>
       ) : view === "grid" ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filtered.map((s) => (
+          {students.map((s: Student) => (
             <div
               key={s.id}
               className="rounded-2xl border border-border/60 bg-card/60 p-5 backdrop-blur-sm transition hover:border-primary/40 hover:shadow-lg"
@@ -231,7 +462,7 @@ function StudentsPage() {
                 </Avatar>
                 <Badge
                   variant="outline"
-                  className={`rounded-full border ${STATUS_STYLES[s.status]}`}
+                  className={`rounded-full border ${STATUS_STYLES[s.status] || ''}`}
                 >
                   {s.status}
                 </Badge>
@@ -249,13 +480,18 @@ function StudentsPage() {
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap gap-1">
-                {s.skills.map((k) => (
+                {(typeof s.skills === "string"
+                  ? s.skills.split(",")
+                  : Array.isArray(s.skills)
+                    ? s.skills
+                    : []
+                ).map((k, i) => (
                   <Badge
-                    key={k}
+                    key={`${k}-${i}`}
                     variant="secondary"
                     className="rounded-full text-[10px]"
                   >
-                    {k}
+                    {typeof k === "string" ? k.trim() : k}
                   </Badge>
                 ))}
               </div>
@@ -293,7 +529,7 @@ function StudentsPage() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((s) => (
+              {students.map((s: Student) => (
                 <tr
                   key={s.id}
                   className="border-b border-border/40 last:border-0 hover:bg-muted/30"
@@ -324,7 +560,7 @@ function StudentsPage() {
                   <td className="p-4">
                     <Badge
                       variant="outline"
-                      className={`rounded-full border ${STATUS_STYLES[s.status]}`}
+                      className={`rounded-full border ${STATUS_STYLES[s.status] || ''}`}
                     >
                       {s.status}
                     </Badge>
@@ -335,9 +571,40 @@ function StudentsPage() {
           </table>
         </div>
       )}
-      {!isStudentsLoading && filtered.length === 0 && (
+      {!isStudentsLoading && students.length === 0 && (
         <div className="rounded-2xl border border-dashed border-border/60 py-16 text-center text-sm text-muted-foreground mt-4">
           No students found.
+        </div>
+      )}
+
+      {/* Pagination Controls */}
+      {pagination && students.length > 0 && (
+        <div className="mt-6 flex items-center justify-between px-2">
+          <div className="text-sm text-muted-foreground">
+            Showing page <span className="font-medium text-foreground">{pagination.current_page}</span> of{" "}
+            <span className="font-medium text-foreground">{pagination.last_page}</span>{" "}
+            ({pagination.total} total)
+          </div>
+          <div className="flex items-center space-x-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 rounded-lg"
+              disabled={page <= 1 || isStudentsLoading}
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+            >
+              Previous
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 rounded-lg"
+              disabled={page >= pagination.last_page || isStudentsLoading}
+              onClick={() => setPage(p => p + 1)}
+            >
+              Next
+            </Button>
+          </div>
         </div>
       )}
     </div>

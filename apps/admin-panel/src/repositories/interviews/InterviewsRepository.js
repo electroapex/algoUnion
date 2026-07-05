@@ -10,11 +10,12 @@ import { GetInterviewsStatsRepository } from "./get_interviews_stats/GetIntervie
 export class InterviewsRepository {
   /**
    * Fetches all interviews from the backend.
-   * @returns {Promise<import("../types").Interview[]>}
+   * @param {object} params Query parameters.
+   * @returns {Promise<any>}
    */
-  async getInterviews() {
+  async getInterviews(params = {}) {
     return new Promise((resolve, reject) => {
-      new GetInterviewsRepository()
+      new GetInterviewsRepository(params)
         .addOnSuccessListener(resolve)
         .addOnFailureListener(reject)
         .addOnServerExceptionListener(reject)

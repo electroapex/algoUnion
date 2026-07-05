@@ -1,28 +1,40 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Loader2, Lock, Sparkles } from "lucide-react";
+import axios from "axios";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+type ResetPasswordSearch = {
+  email?: string;
+  token?: string;
+};
+
 export const Route = createFileRoute("/reset-password")({
+  validateSearch: (search: Record<string, unknown>): ResetPasswordSearch => {
+    return {
+      email: search.email as string,
+      token: search.token as string,
+    };
+  },
   component: ResetPasswordPage,
 });
 
 function ResetPasswordPage() {
   const navigate = useNavigate();
+  const { email, token } = useSearch({ from: "/reset-password" });
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const action = async () => {
     const parsed = z
       .string()
-      .min(8, "Use at least 8 characters")
+      .min(6, "Use at least 6 characters")
       .max(128)
       .safeParse(password);
     if (!parsed.success) {
@@ -33,14 +45,25 @@ function ResetPasswordPage() {
       toast.error("Passwords don't match");
       return;
     }
+    if (!email || !token) {
+      toast.error("Invalid reset link. Missing email or token.");
+      return;
+    }
+
     setLoading(true);
-    
-    // Mock password update
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    
-    setLoading(false);
-    toast.success("Password updated");
-    navigate({ to: "/dashboard" });
+    try {
+      await axios.post("/admin/api/reset-password", {
+        email,
+        token,
+        password,
+      });
+      toast.success("Password updated successfully");
+      navigate({ to: "/auth" });
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "Failed to update password");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -64,7 +87,7 @@ function ResetPasswordPage() {
             </div>
           </div>
           <form
-            onSubmit={submit}
+            action={action}
             className="glass-panel space-y-5 rounded-3xl p-8"
           >
             <div className="space-y-2">

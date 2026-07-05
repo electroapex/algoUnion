@@ -1,22 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import {
-  CalendarClock,
-  Plus,
-  Video,
-  MapPin,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  User,
-} from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Download, Filter, Search, ChevronLeft, ChevronRight, CalendarClock, Plus, Video, MapPin, Clock, CheckCircle2, XCircle, User } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PageHeader, StatTile } from "@/components/admin/PageHeader";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
+import { exportToCSV } from "@/lib/export";
 import {
   interviewsRepository,
   Interview,
@@ -37,12 +35,33 @@ const STATUS_STYLES: Record<InterviewStatus, string> = {
 function InterviewsPage() {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState("upcoming");
+  const [page, setPage] = useState(1);
+  const [q, setQ] = useState("");
+  const [sortBy, setSortBy] = useState("date");
+  const [order, setOrder] = useState("asc");
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    candidate: "",
+    role: "",
+    interviewer: "",
+    date: "",
+    time: "",
+    mode: "remote" as InterviewMode,
+  });
+  const limit = 10;
+
+  const backendStatus = tab === "upcoming" ? "scheduled" : tab;
 
   // Queries
-  const { data: interviews = [], isLoading: isInterviewsLoading } = useQuery({
-    queryKey: ["interviews"],
-    queryFn: () => interviewsRepository.getInterviews(),
+  const { data: paginatedData, isLoading: isInterviewsLoading } = useQuery({
+    queryKey: ["interviews", { status: backendStatus, page, limit, q, sortBy, order }],
+    queryFn: () => interviewsRepository.getInterviews({ status: backendStatus, page, limit, q, sortBy, order }),
   });
+
+  const list = paginatedData?.data || [];
+  const current_page = paginatedData?.current_page || 1;
+  const last_page = paginatedData?.last_page || 1;
+  const total = paginatedData?.total || 0;
 
   const { data: stats, isLoading: isStatsLoading } = useQuery({
     queryKey: ["interviews-stats"],
@@ -76,15 +95,20 @@ function InterviewsPage() {
     },
   });
 
-  const handleScheduleMock = () => {
-    // Interactive schedule trigger to verify layout interaction
-    scheduleMutation.mutate({
-      candidate: "New Applicant",
-      role: "Engineering Intern",
-      interviewer: "Hassan Ali",
-      date: new Date(Date.now() + 86400000).toISOString().slice(0, 10), // tomorrow
-      time: "10:00 AM",
-      mode: "remote",
+  const handleScheduleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    scheduleMutation.mutate(formData, {
+      onSuccess: () => {
+        setIsDialogOpen(false);
+        setFormData({
+          candidate: "",
+          role: "",
+          interviewer: "",
+          date: "",
+          time: "",
+          mode: "remote",
+        });
+      },
     });
   };
 
@@ -92,12 +116,21 @@ function InterviewsPage() {
     statusMutation.mutate({ id, status: s });
   };
 
-  const upcoming = interviews.filter((i) => i.status === "scheduled");
-  const completed = interviews.filter((i) => i.status === "completed");
-  const cancelled = interviews.filter((i) => i.status === "cancelled");
-
-  const list =
-    tab === "upcoming" ? upcoming : tab === "completed" ? completed : cancelled;
+  const handleExport = async () => {
+    try {
+      const res = await interviewsRepository.getInterviews({
+        limit: "all",
+        q,
+        status: tab !== "all" ? tab : undefined,
+        sortBy,
+        order,
+      });
+      exportToCSV(res.data, `interviews-${tab}.csv`);
+      toast.success("Exported CSV successfully");
+    } catch (e) {
+      toast.error("Failed to export data");
+    }
+  };
 
   return (
     <div>
@@ -106,12 +139,142 @@ function InterviewsPage() {
         description="Track scheduled interviews, outcomes, and interviewer allocations."
         icon={CalendarClock}
         actions={
-          <Button
-            className="rounded-xl gradient-primary text-primary-foreground border-0"
-            onClick={handleScheduleMock}
-          >
-            <Plus className="mr-2 h-4 w-4" /> Schedule interview
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" className="rounded-xl" onClick={handleExport}>
+              <Download className="mr-2 h-4 w-4" /> Export CSV
+            </Button>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="rounded-xl">
+                  <Filter className="mr-2 h-4 w-4" /> Filters
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-80 p-4 space-y-4 rounded-2xl">
+                <h4 className="font-medium mb-2">Advanced Filters</h4>
+                <div className="space-y-2">
+                  <Label>Search</Label>
+                  <Input 
+                    placeholder="Search candidate..." 
+                    value={q} 
+                    onChange={(e) => { setQ(e.target.value); setPage(1); }}
+                    className="rounded-xl"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Sort By</Label>
+                  <Select value={sortBy} onValueChange={setSortBy}>
+                    <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="date">Date</SelectItem>
+                      <SelectItem value="candidate">Candidate</SelectItem>
+                      <SelectItem value="status">Status</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Order</Label>
+                  <Select value={order} onValueChange={setOrder}>
+                    <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="asc">Ascending</SelectItem>
+                      <SelectItem value="desc">Descending</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </PopoverContent>
+            </Popover>
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="rounded-xl gradient-primary text-primary-foreground border-0">
+                  <Plus className="mr-2 h-4 w-4" /> Schedule interview
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[425px] rounded-2xl">
+                <DialogHeader>
+                  <DialogTitle>Schedule Interview</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleScheduleSubmit} className="space-y-4 mt-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="candidate">Candidate</Label>
+                    <Input
+                      id="candidate"
+                      required
+                      value={formData.candidate}
+                      onChange={(e) => setFormData({ ...formData, candidate: e.target.value })}
+                      className="rounded-xl"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="role">Role</Label>
+                    <Input
+                      id="role"
+                      required
+                      value={formData.role}
+                      onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                      className="rounded-xl"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="interviewer">Interviewer</Label>
+                    <Input
+                      id="interviewer"
+                      required
+                      value={formData.interviewer}
+                      onChange={(e) => setFormData({ ...formData, interviewer: e.target.value })}
+                      className="rounded-xl"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="date">Date</Label>
+                      <Input
+                        id="date"
+                        type="date"
+                        required
+                        value={formData.date}
+                        onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                        className="rounded-xl"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="time">Time</Label>
+                      <Input
+                        id="time"
+                        type="time"
+                        required
+                        value={formData.time}
+                        onChange={(e) => setFormData({ ...formData, time: e.target.value })}
+                        className="rounded-xl"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="mode">Mode</Label>
+                    <Select
+                      value={formData.mode}
+                      onValueChange={(value: InterviewMode) => setFormData({ ...formData, mode: value })}
+                    >
+                      <SelectTrigger className="rounded-xl">
+                        <SelectValue placeholder="Select mode" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="remote">Remote (Google Meet)</SelectItem>
+                        <SelectItem value="in-person">In Person (Office)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <DialogFooter>
+                    <Button type="button" variant="outline" className="rounded-xl" onClick={() => setIsDialogOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" className="rounded-xl gradient-primary text-primary-foreground border-0">
+                      Schedule
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
         }
       />
 
@@ -155,14 +318,14 @@ function InterviewsPage() {
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="mb-4 rounded-xl">
-          <TabsTrigger value="upcoming" className="rounded-lg">
-            Upcoming ({upcoming.length})
+          <TabsTrigger value="upcoming" className="rounded-lg" onClick={() => setPage(1)}>
+            Upcoming
           </TabsTrigger>
-          <TabsTrigger value="completed" className="rounded-lg">
-            Completed ({completed.length})
+          <TabsTrigger value="completed" className="rounded-lg" onClick={() => setPage(1)}>
+            Completed
           </TabsTrigger>
-          <TabsTrigger value="cancelled" className="rounded-lg">
-            Cancelled ({cancelled.length})
+          <TabsTrigger value="cancelled" className="rounded-lg" onClick={() => setPage(1)}>
+            Cancelled
           </TabsTrigger>
         </TabsList>
         <TabsContent value={tab} className="space-y-3">
@@ -269,6 +432,38 @@ function InterviewsPage() {
           {!isInterviewsLoading && list.length === 0 && (
             <div className="rounded-2xl border border-dashed border-border/60 py-16 text-center text-sm text-muted-foreground">
               No interviews in this bucket.
+            </div>
+          )}
+
+          {/* Pagination */}
+          {!isInterviewsLoading && total > 0 && (
+            <div className="mt-6 flex items-center justify-between border-t border-border/60 pt-4">
+              <div className="text-sm text-muted-foreground">
+                Showing {list.length} of {total} interviews
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-xl"
+                  onClick={() => setPage(p => Math.max(1, p - 1))}
+                  disabled={current_page === 1}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <div className="text-sm font-medium">
+                  Page {current_page} of {last_page}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-xl"
+                  onClick={() => setPage(p => Math.min(last_page, p + 1))}
+                  disabled={current_page === last_page}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
           )}
         </TabsContent>

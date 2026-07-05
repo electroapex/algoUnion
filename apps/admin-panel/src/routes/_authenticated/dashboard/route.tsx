@@ -5,6 +5,7 @@ import {
   useRouterState,
   useNavigate,
 } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
@@ -52,8 +53,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { applicationsRepository } from "@/repositories";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { applicationsRepository, notificationsRepository } from "@/repositories";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: AdminShell,
@@ -206,6 +209,7 @@ function Sidebar({
   onMobileClose: () => void;
   pendingApplicationsCount: number;
 }) {
+  const { t } = useTranslation();
   const canSee = (item: NavItem) =>
     !item.requiresRole || item.requiresRole.some((r) => roles.includes(r));
 
@@ -286,7 +290,7 @@ function Sidebar({
                         {!collapsed && (
                           <>
                             <span className="flex-1 truncate">
-                              {item.label}
+                              {t(item.label)}
                             </span>
                             {item.to === "/dashboard/applications" &&
                               pendingApplicationsCount > 0 && (
@@ -363,6 +367,29 @@ function TopBar({
     .map((s: string) => s[0]?.toUpperCase())
     .join("");
 
+  const { data: notificationsData } = useQuery({
+    queryKey: ["notifications"],
+    queryFn: () => notificationsRepository.getNotifications(),
+  });
+  
+  const notifications = notificationsData || [];
+  const unreadCount = notifications.filter((n: any) => n.unread).length;
+
+  const markReadMutation = useMutation({
+    mutationFn: (id: string) => notificationsRepository.markRead(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["notifications"] });
+    }
+  });
+
+  const markAllMutation = useMutation({
+    mutationFn: () => notificationsRepository.markAllRead(),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["notifications"] });
+      toast.success("All notifications marked as read");
+    }
+  });
+
   const signOut = async () => {
     await qc.cancelQueries();
     qc.clear();
@@ -404,12 +431,65 @@ function TopBar({
           <IconButton label="Quick actions">
             <Zap className="h-4 w-4" />
           </IconButton>
-          <IconButton label="Messages" dot>
-            <MessageSquare className="h-4 w-4" />
-          </IconButton>
-          <IconButton label="Notifications" dot>
-            <Bell className="h-4 w-4" />
-          </IconButton>
+          
+          <Popover>
+            <PopoverTrigger asChild>
+              <button className="relative grid h-10 w-10 place-items-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+                <MessageSquare className="h-4 w-4" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-80 rounded-2xl p-4">
+              <h4 className="font-medium text-sm mb-2">Messages</h4>
+              <div className="text-sm text-muted-foreground py-4 text-center">No new messages</div>
+            </PopoverContent>
+          </Popover>
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <button className="relative grid h-10 w-10 place-items-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+                <Bell className="h-4 w-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-primary" />
+                )}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-80 rounded-2xl p-0">
+              <div className="flex items-center justify-between p-4 border-b border-border/60">
+                <h4 className="font-medium text-sm">Notifications</h4>
+                {unreadCount > 0 && (
+                  <Button variant="ghost" size="sm" className="h-6 text-xs" onClick={() => markAllMutation.mutate()}>
+                    Mark all read
+                  </Button>
+                )}
+              </div>
+              <ScrollArea className="max-h-[300px]">
+                {notifications.length === 0 ? (
+                  <div className="text-sm text-muted-foreground py-8 text-center">No notifications</div>
+                ) : (
+                  <div className="flex flex-col">
+                    {notifications.map((n: any) => (
+                      <div key={n.id} className={cn("p-4 border-b border-border/60 text-sm", n.unread && "bg-muted/30")}>
+                        <div className="flex justify-between items-start mb-1">
+                          <span className="font-medium">{n.title}</span>
+                          {n.unread && (
+                            <button onClick={() => markReadMutation.mutate(n.id)} className="text-xs text-primary hover:underline">
+                              Mark read
+                            </button>
+                          )}
+                        </div>
+                        <p className="text-muted-foreground text-xs">{n.message}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </ScrollArea>
+              <div className="p-2 border-t border-border/60">
+                <Button variant="ghost" className="w-full text-xs" onClick={() => navigate({ to: "/dashboard/notifications" })}>
+                  View all
+                </Button>
+              </div>
+            </PopoverContent>
+          </Popover>
 
           <button
             onClick={toggle}
@@ -434,10 +514,9 @@ function TopBar({
                 Language
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>English</DropdownMenuItem>
-              <DropdownMenuItem>Français</DropdownMenuItem>
-              <DropdownMenuItem>العربية</DropdownMenuItem>
-              <DropdownMenuItem>اردو</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => window.i18n?.changeLanguage('en')}>English</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => window.i18n?.changeLanguage('fr')}>Français</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => window.i18n?.changeLanguage('es')}>Español</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -465,8 +544,8 @@ function TopBar({
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>Profile</DropdownMenuItem>
-              <DropdownMenuItem>Account settings</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate({ to: "/dashboard/settings" })}>Profile</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate({ to: "/dashboard/settings" })}>Account settings</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={signOut}

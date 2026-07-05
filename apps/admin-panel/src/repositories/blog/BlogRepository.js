@@ -12,11 +12,12 @@ import { GetBlogStatsRepository } from "./get_blog_stats/GetBlogStatsRepository.
 export class BlogRepository {
   /**
    * Fetches all blog posts from the backend.
-   * @returns {Promise<import("../types").BlogPost[]>}
+   * @param {object} params Query parameters like page, limit, sortBy, order, q, etc.
+   * @returns {Promise<any>}
    */
-  async getPosts() {
+  async getPosts(params = {}) {
     return new Promise((resolve, reject) => {
-      new GetBlogPostsRepository()
+      new GetBlogPostsRepository(params)
         .addOnSuccessListener(resolve)
         .addOnFailureListener(reject)
         .addOnServerExceptionListener(reject)

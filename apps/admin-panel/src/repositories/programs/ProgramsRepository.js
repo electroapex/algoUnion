@@ -10,11 +10,12 @@ import { GetProgramsStatsRepository } from "./get_programs_stats/GetProgramsStat
 export class ProgramsRepository {
   /**
    * Retrieves all registered programs and active cohorts.
-   * @returns {Promise<import("../types").Program[]>}
+   * @param {object} params Filters and pagination params
+   * @returns {Promise<any>}
    */
-  async getPrograms() {
+  async getPrograms(params) {
     return new Promise((resolve, reject) => {
-      new GetProgramsRepository()
+      new GetProgramsRepository(params)
         .addOnSuccessListener(resolve)
         .addOnFailureListener(reject)
         .addOnServerExceptionListener(reject)

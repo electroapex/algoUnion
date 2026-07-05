@@ -41,6 +41,9 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Label } from "@/components/ui/label";
+import { exportToCSV } from "@/lib/export";
 import {
   applicationsRepository,
   Application,
@@ -66,11 +69,29 @@ function ApplicationsPage() {
   const [program, setProgram] = useState<string>("all");
   const [selected, setSelected] = useState<Application | null>(null);
 
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(15);
+  const [sortBy, setSortBy] = useState("applied");
+  const [order, setOrder] = useState("desc");
+
+  const queryParams = useMemo(() => {
+    const p: any = { page, limit, sortBy, order };
+    if (query) p.q = query;
+    if (status && status !== "all") p.status = status;
+    if (program && program !== "all") p.program = program;
+    return p;
+  }, [page, limit, query, status, program, sortBy, order]);
+
   // Queries
-  const { data: apps = [], isLoading: isAppsLoading } = useQuery({
-    queryKey: ["applications"],
-    queryFn: () => applicationsRepository.getApplications(),
+  const { data: appsData, isLoading: isAppsLoading } = useQuery({
+    queryKey: ["applications", queryParams],
+    queryFn: () => applicationsRepository.getApplications(queryParams),
   });
+
+  const apps: Application[] = appsData?.data || [];
+  const total = appsData?.total || 0;
+  const current_page = appsData?.current_page || 1;
+  const last_page = appsData?.last_page || 1;
 
   const { data: stats, isLoading: isStatsLoading } = useQuery({
     queryKey: ["applications-stats"],
@@ -95,20 +116,41 @@ function ApplicationsPage() {
     updateMutation.mutate({ id, status: s });
   };
 
-  const filtered = useMemo(() => {
-    return apps.filter((a) => {
-      const q = query.toLowerCase();
-      if (q && !`${a.name} ${a.email} ${a.id}`.toLowerCase().includes(q))
-        return false;
-      if (status !== "all" && a.status !== status) return false;
-      if (program !== "all" && a.program !== program) return false;
-      return true;
-    });
-  }, [apps, query, status, program]);
+  const programs = [
+    "Software Engineering",
+    "Product Management",
+    "Data Science",
+    "Design",
+  ];
 
-  const programs = useMemo(() => {
-    return Array.from(new Set(apps.map((a) => a.program)));
-  }, [apps]);
+  const statusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: string }) =>
+      applicationsRepository.updateApplicationStatus(id, status as ApplicationStatus),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["applications"] });
+      queryClient.invalidateQueries({ queryKey: ["applications-stats"] });
+      toast.success("Application status updated");
+      setSelected(null);
+    },
+    onError: () => toast.error("Failed to update status"),
+  });
+
+  const handleExport = async () => {
+    try {
+      const res = await applicationsRepository.getApplications({
+        limit: "all",
+        q: query,
+        status: status !== "all" ? status : undefined,
+        program: program !== "all" ? program : undefined,
+        sortBy,
+        order,
+      });
+      exportToCSV(res.data, "applications_export.csv");
+      toast.success("Exported CSV successfully");
+    } catch (e) {
+      toast.error("Failed to export applications");
+    }
+  };
 
   return (
     <div>
@@ -121,13 +163,77 @@ function ApplicationsPage() {
             <Button
               variant="outline"
               className="rounded-xl"
-              onClick={() => toast.success("Exported CSV")}
+              onClick={handleExport}
             >
               <Download className="mr-2 h-4 w-4" /> Export
             </Button>
-            <Button className="rounded-xl gradient-primary text-primary-foreground border-0">
-              <Filter className="mr-2 h-4 w-4" /> Advanced filters
-            </Button>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button className="rounded-xl gradient-primary text-primary-foreground border-0">
+                  <Filter className="mr-2 h-4 w-4" /> Advanced filters
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80 p-4" align="end">
+                <div className="space-y-4">
+                  <h4 className="font-medium leading-none">Filters</h4>
+                  <div className="space-y-2">
+                    <Label>Status</Label>
+                    <Select value={status} onValueChange={(val) => { setStatus(val); setPage(1); }}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="All statuses" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All statuses</SelectItem>
+                        <SelectItem value="pending">Pending</SelectItem>
+                        <SelectItem value="shortlisted">Shortlisted</SelectItem>
+                        <SelectItem value="interview">In interview</SelectItem>
+                        <SelectItem value="approved">Approved</SelectItem>
+                        <SelectItem value="rejected">Rejected</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Program</Label>
+                    <Select value={program} onValueChange={(val) => { setProgram(val); setPage(1); }}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="All programs" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All programs</SelectItem>
+                        {programs.map((p) => (
+                          <SelectItem key={p} value={p}>{p}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Sort By</Label>
+                    <Select value={sortBy} onValueChange={(val) => { setSortBy(val); setPage(1); }}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Sort by" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="applied">Date Applied</SelectItem>
+                        <SelectItem value="score">Score</SelectItem>
+                        <SelectItem value="name">Name</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Order</Label>
+                    <Select value={order} onValueChange={(val) => { setOrder(val); setPage(1); }}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Order" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="desc">Descending</SelectItem>
+                        <SelectItem value="asc">Ascending</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
           </>
         }
       />
@@ -177,36 +283,10 @@ function ApplicationsPage() {
             <Input
               placeholder="Search by name, email, or ID..."
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => { setQuery(e.target.value); setPage(1); }}
               className="h-10 rounded-xl pl-9"
             />
           </div>
-          <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger className="h-10 w-full rounded-xl sm:w-[180px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
-              <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="shortlisted">Shortlisted</SelectItem>
-              <SelectItem value="interview">In interview</SelectItem>
-              <SelectItem value="approved">Approved</SelectItem>
-              <SelectItem value="rejected">Rejected</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={program} onValueChange={setProgram}>
-            <SelectTrigger className="h-10 w-full rounded-xl sm:w-[200px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All programs</SelectItem>
-              {programs.map((p) => (
-                <SelectItem key={p} value={p}>
-                  {p}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </div>
 
         <div className="overflow-x-auto">
@@ -234,7 +314,7 @@ function ApplicationsPage() {
                       </td>
                     </tr>
                   ))
-                : filtered.map((a) => (
+                : apps.map((a: Application) => (
                     <tr
                       key={a.id}
                       className="border-b border-border/40 last:border-0 hover:bg-muted/30"
@@ -245,7 +325,7 @@ function ApplicationsPage() {
                             <AvatarFallback className="bg-primary/15 text-primary text-xs">
                               {a.name
                                 .split(" ")
-                                .map((n) => n[0])
+                                .map((n: string) => n[0])
                                 .join("")}
                             </AvatarFallback>
                           </Avatar>
@@ -334,7 +414,7 @@ function ApplicationsPage() {
                       </td>
                     </tr>
                   ))}
-              {!isAppsLoading && filtered.length === 0 && (
+              {!isAppsLoading && apps.length === 0 && (
                 <tr>
                   <td
                     colSpan={7}
@@ -350,13 +430,25 @@ function ApplicationsPage() {
 
         <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
           <span>
-            Showing {filtered.length} of {apps.length}
+            Showing page {current_page} of {last_page} ({total} total)
           </span>
           <div className="flex items-center gap-1">
-            <Button variant="outline" size="sm" className="h-8 rounded-lg">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 rounded-lg"
+              disabled={current_page <= 1}
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+            >
               Previous
             </Button>
-            <Button variant="outline" size="sm" className="h-8 rounded-lg">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 rounded-lg"
+              disabled={current_page >= last_page}
+              onClick={() => setPage(p => Math.min(last_page, p + 1))}
+            >
               Next
             </Button>
           </div>
@@ -396,33 +488,33 @@ function ApplicationsPage() {
                   <div className="mb-2 text-xs text-muted-foreground">
                     Skills
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {selected.skills.map((s) => (
-                      <Badge
-                        key={s}
-                        variant="secondary"
-                        className="rounded-full"
-                      >
-                        {s}
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {(typeof selected.skills === "string"
+                      ? selected.skills.split(",")
+                      : Array.isArray(selected.skills)
+                        ? selected.skills
+                        : []
+                    ).map((s, i) => (
+                      <Badge key={`${s}-${i}`} variant="secondary" className="rounded-full">
+                        {typeof s === "string" ? s.trim() : s}
                       </Badge>
                     ))}
                   </div>
                 </div>
               </div>
-              <DialogFooter className="gap-2">
+              <DialogFooter className="gap-2 border-t border-border/60 pt-4">
                 <Button
                   variant="outline"
                   className="rounded-xl"
-                  onClick={() => toast.success("Email drafted")}
+                  onClick={() => statusMutation.mutate({ id: selected.id, status: "rejected" })}
+                  disabled={statusMutation.isPending}
                 >
-                  <Mail className="mr-2 h-4 w-4" /> Email
+                  Reject
                 </Button>
                 <Button
                   className="rounded-xl gradient-primary text-primary-foreground border-0"
-                  onClick={() => {
-                    update(selected.id, "approved");
-                    setSelected(null);
-                  }}
+                  onClick={() => statusMutation.mutate({ id: selected.id, status: "approved" })}
+                  disabled={statusMutation.isPending}
                 >
                   <CheckCircle2 className="mr-2 h-4 w-4" /> Approve
                 </Button>
