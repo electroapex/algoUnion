@@ -1,5 +1,5 @@
 apps/main/vendor
-apps/main/public/admin-app/
+apps/main/public/admin/
 
 # Dependency directories
 node_modules

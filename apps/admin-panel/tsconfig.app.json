@@ -2,23 +2,36 @@
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
     "target": "es2023",
-    "lib": ["ES2023", "DOM"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "esnext",
     "types": ["vite/client"],
     "allowArbitraryExtensions": true,
     "skipLibCheck": true,
+    "allowJs": true,
+    "strict": false,
+    "strictNullChecks": true,
+    "noImplicitAny": false,
 
     /* Bundler mode */
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
-    "verbatimModuleSyntax": true,
+    "verbatimModuleSyntax": false,
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./src/*"],
+      "class-variance-authority": ["./src/lib/cva-shim.ts"],
+      "@tanstack/react-start": ["./src/lib/react-start-shim.ts"],
+      "sonner": ["./src/lib/sonner-shim.ts"],
+      "react-redux": ["./src/store/index.ts"],
+      "@supabase/supabase-js": ["./src/integrations/supabase/client.ts"],
+      "recharts": ["./src/lib/recharts-shim.tsx"]
+    },
 
     /* Linting */
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },

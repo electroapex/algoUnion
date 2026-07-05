@@ -21,6 +21,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-/apps/main/public/admin-app
+/apps/main/public/admin
 deploy_hostinger/
 build_v*.zip

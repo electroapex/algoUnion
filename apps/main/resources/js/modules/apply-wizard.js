@@ -330,13 +330,16 @@ export function initApplyWizard() {
                     showError(input, 'Please enter a valid phone number.');
                     isValid = false;
                 } else if (input.type === 'number') {
-                    const val = parseInt(input.value, 10);
+                    const numVal = Number(input.value);
                     const min = input.getAttribute('min') ? parseInt(input.getAttribute('min'), 10) : null;
                     const max = input.getAttribute('max') ? parseInt(input.getAttribute('max'), 10) : null;
-                    if (min && val < min) {
+                    if (!Number.isInteger(numVal)) {
+                        showError(input, 'Must be a whole number.');
+                        isValid = false;
+                    } else if (min !== null && numVal < min) {
                         showError(input, `Must be at least ${min}.`);
                         isValid = false;
-                    } else if (max && val > max) {
+                    } else if (max !== null && numVal > max) {
                         showError(input, `Cannot exceed ${max}.`);
                         isValid = false;
                     }
