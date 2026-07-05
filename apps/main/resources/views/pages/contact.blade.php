@@ -27,6 +27,7 @@
           $contacts = [
               ['label' => 'Email', 'value' => 'hello@algounion.dev', 'icon' => 'mail'],
               ['label' => 'Phone', 'value' => '+92 300 1234567', 'icon' => 'phone'],
+              ['label' => 'Secondary Phone', 'value' => '+92 300 1234567', 'icon' => 'phone'],
               ['label' => 'Office', 'value' => 'Plot 42, I.I. Chundrigar Road, Karachi', 'icon' => 'map-pin']
           ];
         @endphp
