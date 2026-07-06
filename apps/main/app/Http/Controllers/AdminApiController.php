@@ -183,44 +183,106 @@ class AdminApiController extends Controller
     }
 
     // --- Analytics ---
-    public function getDashboardSummary()
+    public function getDashboardSummary(Request $request)
     {
+        $timeframe = $request->input('timeframe', 'monthly'); // daily, weekly, monthly, yearly, custom
+        $now = Carbon::now();
+
+        if ($timeframe === 'custom') {
+            $startDate = $request->input('start_date');
+            $endDate = $request->input('end_date');
+            $currentStart = $startDate ? Carbon::parse($startDate) : $now->copy()->startOfMonth();
+            $currentEnd = $endDate ? Carbon::parse($endDate) : $now->copy()->endOfMonth();
+
+            $diffInSeconds = $currentEnd->diffInSeconds($currentStart);
+            $previousStart = $currentStart->copy()->subSeconds($diffInSeconds);
+            $previousEnd = $currentStart->copy()->subSecond();
+        } elseif ($timeframe === 'daily') {
+            $currentStart = $now->copy()->startOfDay();
+            $currentEnd = $now->copy()->endOfDay();
+            $previousStart = $now->copy()->subDay()->startOfDay();
+            $previousEnd = $now->copy()->subDay()->endOfDay();
+        } elseif ($timeframe === 'weekly') {
+            $currentStart = $now->copy()->startOfWeek();
+            $currentEnd = $now->copy()->endOfWeek();
+            $previousStart = $now->copy()->subWeek()->startOfWeek();
+            $previousEnd = $now->copy()->subWeek()->endOfWeek();
+        } elseif ($timeframe === 'yearly') {
+            $currentStart = $now->copy()->startOfYear();
+            $currentEnd = $now->copy()->endOfYear();
+            $previousStart = $now->copy()->subYear()->startOfYear();
+            $previousEnd = $now->copy()->subYear()->endOfYear();
+        } else {
+            $currentStart = $now->copy()->startOfMonth();
+            $currentEnd = $now->copy()->endOfMonth();
+            $previousStart = $now->copy()->subMonth()->startOfMonth();
+            $previousEnd = $now->copy()->subMonth()->endOfMonth();
+        }
+
+        $calcDelta = function ($status = null) use ($currentStart, $currentEnd, $previousStart, $previousEnd) {
+            $queryCurrent = DB::table('applications')->whereBetween('created_at', [$currentStart, $currentEnd]);
+            $queryPrev = DB::table('applications')->whereBetween('created_at', [$previousStart, $previousEnd]);
+            if ($status) {
+                $queryCurrent->where('status', $status);
+                $queryPrev->where('status', $status);
+            }
+            $current = $queryCurrent->count();
+            $prev = $queryPrev->count();
+            if ($prev === 0) {
+                return $current > 0 ? '+100%' : '0%';
+            }
+            $diff = (($current - $prev) / $prev) * 100;
+
+            return ($diff >= 0 ? '+' : '').number_format($diff, 1).'%';
+        };
+
         $totalApps = DB::table('applications')->count();
         $shortlisted = DB::table('applications')->where('status', 'shortlisted')->count();
         $interview = DB::table('applications')->where('status', 'interview')->count();
         $approved = DB::table('applications')->where('status', 'approved')->count();
 
-        // Trend calculations
         $trend = [];
-        for ($i = 6; $i >= 0; $i--) {
-            $date = Carbon::now()->subDays($i)->toDateString();
-            $count = DB::table('applications')->whereDate('created_at', $date)->count();
-            $trend[] = ['date' => $date, 'count' => $count];
+        if ($timeframe === 'custom') {
+            $days = max(1, $currentStart->diffInDays($currentEnd));
+            $step = max(1, ceil($days / 30)); // max 30 points
+        } else {
+            $days = $timeframe === 'weekly' ? 7 : ($timeframe === 'yearly' ? 365 : 30);
+            $step = $timeframe === 'yearly' ? 30 : 1;
         }
 
-        // Monthly calculations
+        for ($i = $days; $i >= 0; $i -= $step) {
+            $date = ($timeframe === 'custom') ? $currentEnd->copy()->subDays($i) : $now->copy()->subDays($i);
+            if ($timeframe === 'yearly') {
+                $appsCount = DB::table('applications')->whereYear('created_at', $date->year)->whereMonth('created_at', $date->month)->count();
+                $intsCount = DB::table('interviews')->whereYear('created_at', $date->year)->whereMonth('created_at', $date->month)->count();
+                $trend[] = ['day' => $date->format('M Y'), 'applications' => $appsCount, 'interviews' => $intsCount];
+            } else {
+                $appsCount = DB::table('applications')->whereDate('created_at', $date->toDateString())->count();
+                $intsCount = DB::table('interviews')->whereDate('created_at', $date->toDateString())->count();
+                $trend[] = ['day' => $date->format('d M'), 'applications' => $appsCount, 'interviews' => $intsCount];
+            }
+        }
+
         $monthly = [];
         for ($i = 5; $i >= 0; $i--) {
-            $monthStart = Carbon::now()->subMonths($i)->startOfMonth();
-            $monthLabel = $monthStart->format('M');
-            $count = DB::table('applications')
-                ->whereMonth('created_at', $monthStart->month)
-                ->whereYear('created_at', $monthStart->year)
-                ->count();
-            $monthly[] = ['month' => $monthLabel, 'count' => $count];
+            $monthStart = $now->copy()->subMonths($i)->startOfMonth();
+            $monthly[] = [
+                'month' => $monthStart->format('M'),
+                'apps' => DB::table('applications')->whereMonth('created_at', $monthStart->month)->whereYear('created_at', $monthStart->year)->count(),
+            ];
         }
 
-        // Top Cities
         $cities = DB::table('applications')
             ->select('city as name', DB::raw('count(*) as value'))
-            ->groupBy('city')
-            ->orderBy('value', 'desc')
-            ->get();
+            ->whereNotNull('city')->where('city', '!=', '')
+            ->groupBy('city')->orderBy('value', 'desc')->limit(10)->get();
 
-        // Top Skills
         $apps = DB::table('applications')->select('technical_skills')->get();
         $skillsCount = [];
         foreach ($apps as $app) {
+            if (! $app->technical_skills) {
+                continue;
+            }
             $skills = array_map('trim', explode(',', $app->technical_skills));
             foreach ($skills as $s) {
                 if ($s) {
@@ -234,37 +296,45 @@ class AdminApiController extends Controller
             $skillsData[] = ['name' => $name, 'value' => (int) $value];
         }
 
-        // Top Education Levels
         $education = DB::table('education_histories')
             ->select('type as name', DB::raw('count(*) as value'))
-            ->groupBy('type')
-            ->orderBy('value', 'desc')
-            ->get();
+            ->whereNotNull('type')->where('type', '!=', '')
+            ->groupBy('type')->orderBy('value', 'desc')->limit(5)->get();
 
-        // Recent Activities
+        // Compile real activities
         $activities = [];
-        $recentApps = DB::table('applications')->orderBy('created_at', 'desc')->limit(4)->get();
-        foreach ($recentApps as $index => $ra) {
+        $recentApps = DB::table('applications')->orderBy('created_at', 'desc')->limit(5)->get();
+        foreach ($recentApps as $ra) {
             $activities[] = [
-                'id' => 'act-'.$ra->id,
-                'type' => 'application',
-                'user' => $ra->full_name,
-                'action' => 'submitted application for '.$ra->domain,
+                'id' => 'app-'.$ra->id,
+                'tone' => 'primary',
+                'who' => $ra->full_name,
+                'what' => 'submitted an application for '.$ra->domain,
                 'time' => $ra->created_at ? Carbon::parse($ra->created_at)->diffForHumans() : 'Just now',
+                'timestamp' => $ra->created_at,
             ];
         }
+        $recentInts = DB::table('interviews')->orderBy('created_at', 'desc')->limit(5)->get();
+        foreach ($recentInts as $ri) {
+            $activities[] = [
+                'id' => 'int-'.$ri->id,
+                'tone' => 'secondary',
+                'who' => $ri->interviewer,
+                'what' => 'scheduled an interview with '.$ri->candidate_name,
+                'time' => $ri->created_at ? Carbon::parse($ri->created_at)->diffForHumans() : 'Just now',
+                'timestamp' => $ri->created_at,
+            ];
+        }
+        usort($activities, function ($a, $b) {
+            return strtotime($b['timestamp'] ?? '0') - strtotime($a['timestamp'] ?? '0');
+        });
+        $activities = array_slice($activities, 0, 6);
 
-        // Recent Applications List
-        $recentApplications = DB::table('applications')
-            ->orderBy('created_at', 'desc')
-            ->limit(5)
-            ->get()
+        $recentApplications = DB::table('applications')->orderBy('created_at', 'desc')->limit(5)->get()
             ->map(function ($app) {
                 return [
-                    'id' => $app->id,
-                    'name' => $app->full_name,
-                    'email' => $app->email,
-                    'program' => $app->domain,
+                    'id' => $app->id, 'name' => $app->full_name, 'email' => $app->email,
+                    'domain' => $app->domain, 'city' => $app->city, // Fix frontend key mapping
                     'date' => $app->created_at ? Carbon::parse($app->created_at)->toDateString() : now()->toDateString(),
                     'status' => $app->status,
                 ];
@@ -272,10 +342,10 @@ class AdminApiController extends Controller
 
         return response()->json([
             'stats' => [
-                ['label' => 'Total Applications', 'value' => $totalApps, 'delta' => '+12% vs last month', 'trend' => [10, 15, 20, $totalApps]],
-                ['label' => 'Shortlisted', 'value' => $shortlisted, 'delta' => '+8% vs last month', 'trend' => [5, 8, 12, $shortlisted]],
-                ['label' => 'Interviews Scheduled', 'value' => $interview, 'delta' => 'Awaiting completion', 'trend' => [2, 4, 6, $interview]],
-                ['label' => 'Approved Interns', 'value' => $approved, 'delta' => 'Ready to onboard', 'trend' => [1, 2, 3, $approved]],
+                ['label' => 'Total Applications', 'value' => $totalApps, 'delta' => $calcDelta(), 'up' => floatval($calcDelta()) >= 0, 'tint' => 'primary'],
+                ['label' => 'Shortlisted', 'value' => $shortlisted, 'delta' => $calcDelta('shortlisted'), 'up' => floatval($calcDelta('shortlisted')) >= 0, 'tint' => 'accent'],
+                ['label' => 'Interviews Scheduled', 'value' => $interview, 'delta' => $calcDelta('interview'), 'up' => floatval($calcDelta('interview')) >= 0, 'tint' => 'secondary'],
+                ['label' => 'Approved Interns', 'value' => $approved, 'delta' => $calcDelta('approved'), 'up' => floatval($calcDelta('approved')) >= 0, 'tint' => 'success'],
             ],
             'trend' => $trend,
             'monthly' => $monthly,
@@ -287,12 +357,37 @@ class AdminApiController extends Controller
         ]);
     }
 
-    public function getAnalyticsSummary()
+    public function getAnalyticsSummary(Request $request)
     {
-        $totalApps = DB::table('applications')->count();
-        $shortlisted = DB::table('applications')->where('status', 'shortlisted')->count();
-        $interview = DB::table('applications')->where('status', 'interview')->count();
-        $approved = DB::table('applications')->where('status', 'approved')->count();
+        $timeframe = $request->input('timeframe', '30d');
+        $now = Carbon::now();
+
+        if ($timeframe === 'custom') {
+            $startDate = $request->input('start_date') ? Carbon::parse($request->input('start_date')) : $now->copy()->subDays(30);
+            $endDate = $request->input('end_date') ? Carbon::parse($request->input('end_date')) : $now->copy();
+        } elseif ($timeframe === '7d') {
+            $startDate = $now->copy()->subDays(7);
+            $endDate = $now->copy();
+        } elseif ($timeframe === '30d') {
+            $startDate = $now->copy()->subDays(30);
+            $endDate = $now->copy();
+        } elseif ($timeframe === '90d') {
+            $startDate = $now->copy()->subDays(90);
+            $endDate = $now->copy();
+        } elseif ($timeframe === '1y') {
+            $startDate = $now->copy()->subYear();
+            $endDate = $now->copy();
+        } else {
+            $startDate = clone $now->subDays(30);
+            $endDate = $now->copy();
+        }
+
+        $query = DB::table('applications')->whereBetween('created_at', [$startDate, $endDate]);
+
+        $totalApps = (clone $query)->count();
+        $shortlisted = (clone $query)->where('status', 'shortlisted')->count();
+        $interview = (clone $query)->where('status', 'interview')->count();
+        $approved = (clone $query)->where('status', 'approved')->count();
 
         $conversionRate = $totalApps > 0 ? round(($approved / $totalApps) * 100, 1) : 0;
 
@@ -303,6 +398,26 @@ class AdminApiController extends Controller
             ['stage' => 'Approved', 'count' => $approved],
         ];
 
+        // Generate line chart data based on timeframe
+        $conversion = [];
+        if ($timeframe === '7d' || $timeframe === '30d') {
+            $days = $timeframe === '7d' ? 7 : 30;
+            for ($i = $days; $i >= 0; $i--) {
+                $date = $now->copy()->subDays($i);
+                $appCount = DB::table('applications')->whereDate('created_at', $date->toDateString())->count();
+                $hireCount = DB::table('applications')->where('status', 'approved')->whereDate('updated_at', $date->toDateString())->count();
+                $conversion[] = ['month' => $date->format('d M'), 'applied' => $appCount, 'hired' => $hireCount];
+            }
+        } elseif ($timeframe === '90d' || $timeframe === '1y') {
+            $months = $timeframe === '90d' ? 3 : 12;
+            for ($i = $months; $i >= 0; $i--) {
+                $monthStart = $now->copy()->subMonths($i)->startOfMonth();
+                $appCount = DB::table('applications')->whereYear('created_at', $monthStart->year)->whereMonth('created_at', $monthStart->month)->count();
+                $hireCount = DB::table('applications')->where('status', 'approved')->whereYear('updated_at', $monthStart->year)->whereMonth('updated_at', $monthStart->month)->count();
+                $conversion[] = ['month' => $monthStart->format('M'), 'applied' => $appCount, 'hired' => $hireCount];
+            }
+        }
+
         return response()->json([
             'stats' => [
                 'totalApplications' => (string) $totalApps,
@@ -311,11 +426,7 @@ class AdminApiController extends Controller
                 'offerAcceptance' => '94.2%',
             ],
             'funnel' => $funnel,
-            'conversion' => [
-                ['name' => 'Apply to Shortlist', 'rate' => 64.5],
-                ['name' => 'Shortlist to Interview', 'rate' => 45.2],
-                ['name' => 'Interview to Approve', 'rate' => 28.4],
-            ],
+            'conversion' => $conversion,
             'sources' => [
                 ['name' => 'LinkedIn', 'value' => 42],
                 ['name' => 'Referral', 'value' => 28],
@@ -326,10 +437,10 @@ class AdminApiController extends Controller
                 ['date' => 'Mon', 'visitors' => 240, 'views' => 480],
                 ['date' => 'Tue', 'visitors' => 310, 'views' => 620],
                 ['date' => 'Wed', 'visitors' => 280, 'views' => 590],
-                ['date' => 'Thu', 'visitors' => 350, 'views' => 740],
-                ['date' => 'Fri', 'visitors' => 400, 'views' => 850],
-                ['date' => 'Sat', 'visitors' => 180, 'views' => 360],
-                ['date' => 'Sun', 'visitors' => 150, 'views' => 290],
+                ['date' => 'Thu', 'visitors' => 350, 'views' => 700],
+                ['date' => 'Fri', 'visitors' => 320, 'views' => 640],
+                ['date' => 'Sat', 'visitors' => 150, 'views' => 300],
+                ['date' => 'Sun', 'visitors' => 120, 'views' => 240],
             ],
         ]);
     }
@@ -378,6 +489,7 @@ class AdminApiController extends Controller
                 'status' => $app->status,
                 'score' => $app->score,
                 'skills' => array_filter(array_map('trim', explode(',', $app->technical_skills))),
+                'cv' => $app->cv,
             ];
         });
 
@@ -635,7 +747,7 @@ class AdminApiController extends Controller
     // --- Interviews ---
     public function getInterviews(Request $request)
     {
-        return response()->json($this->paginateTable($request, 'interviews', ['candidate_name', 'role', 'interviewer_name']));
+        return response()->json($this->paginateTable($request, 'interviews', ['candidate_name', 'role', 'interviewer']));
     }
 
     public function getInterviewsStats()
@@ -654,7 +766,7 @@ class AdminApiController extends Controller
     public function createInterview(Request $request)
     {
         $request->validate([
-            'candidate_name' => 'required|string',
+            'candidate' => 'required|string',
             'role' => 'required|string',
             'interviewer' => 'required|string',
             'date' => 'required|date',
@@ -666,7 +778,7 @@ class AdminApiController extends Controller
 
         DB::table('interviews')->insert([
             'id' => $id,
-            'candidate_name' => $request->candidate_name,
+            'candidate_name' => $request->candidate,
             'role' => $request->role,
             'interviewer' => $request->interviewer,
             'date' => $request->date,
@@ -1009,7 +1121,27 @@ class AdminApiController extends Controller
 
     public function getSections()
     {
-        return response()->json($this->getSetting('website_sections'));
+        return response()->json($this->getSetting('website_sections', []));
+    }
+
+    public function updateSections(Request $request)
+    {
+        // Save the full array of sections
+        $this->setSetting('website_sections', $request->all());
+
+        return response()->json($request->all());
+    }
+
+    public function getPageCopy()
+    {
+        return response()->json($this->getSetting('website_page_copy', []));
+    }
+
+    public function updatePageCopy(Request $request)
+    {
+        $this->setSetting('website_page_copy', $request->all());
+
+        return response()->json($request->all());
     }
 
     public function getMedia()
@@ -1040,6 +1172,93 @@ class AdminApiController extends Controller
         }
 
         return response()->json(['message' => 'No file uploaded'], 400);
+    }
+
+    public function search(Request $request)
+    {
+        $q = $request->input('q', '');
+        if (empty($q)) {
+            return response()->json(['results' => []]);
+        }
+
+        $results = [];
+        $fetchAll = $q === 'all';
+
+        // Search students
+        $studentsQuery = DB::table('students')->whereNull('deleted_at');
+        if (! $fetchAll) {
+            $studentsQuery->where(function ($query) use ($q) {
+                $query->where('name', 'like', "%{$q}%")
+                    ->orWhere('email', 'like', "%{$q}%")
+                    ->orWhere('university', 'like', "%{$q}%");
+            })->limit(5);
+        }
+        $students = $studentsQuery->get();
+        foreach ($students as $student) {
+            $results[] = [
+                'id' => $student->id,
+                'title' => $student->name,
+                'subtitle' => 'Student - '.$student->university,
+                'url' => '/dashboard/students/'.$student->id,
+                'type' => 'student',
+            ];
+        }
+
+        // Search applications
+        $applicationsQuery = DB::table('applications');
+        if (! $fetchAll) {
+            $applicationsQuery->where(function ($query) use ($q) {
+                $query->where('full_name', 'like', "%{$q}%")
+                    ->orWhere('email', 'like', "%{$q}%")
+                    ->orWhere('domain', 'like', "%{$q}%");
+            })->limit(5);
+        }
+        $applications = $applicationsQuery->get();
+        foreach ($applications as $app) {
+            $results[] = [
+                'id' => $app->id,
+                'title' => $app->full_name,
+                'subtitle' => 'Application - '.$app->domain,
+                'url' => '/dashboard/applications/'.$app->id,
+                'type' => 'application',
+            ];
+        }
+
+        // Search interviews
+        $interviewsQuery = DB::table('interviews');
+        if (! $fetchAll) {
+            $interviewsQuery->where(function ($query) use ($q) {
+                $query->where('candidate_name', 'like', "%{$q}%")
+                    ->orWhere('role', 'like', "%{$q}%")
+                    ->orWhere('interviewer', 'like', "%{$q}%");
+            })->limit(5);
+        }
+        $interviews = $interviewsQuery->get();
+        foreach ($interviews as $interview) {
+            $results[] = [
+                'id' => $interview->id,
+                'title' => $interview->candidate_name,
+                'subtitle' => 'Interview - '.$interview->role,
+                'url' => '/dashboard/interviews',
+                'type' => 'interview',
+            ];
+        }
+
+        return response()->json(['results' => $results]);
+    }
+
+    public function getMessages()
+    {
+        $userId = Auth::id();
+
+        $messages = DB::table('messages')
+            ->where('receiver_id', $userId)
+            ->orWhereNull('receiver_id')
+            ->orderBy('created_at', 'desc')
+            ->limit(20)
+            ->get();
+
+        return response()->json($messages);
     }
 
     protected function paginateTable(Request $request, $tableName, $searchFields, $mapCallback = null)
@@ -1081,12 +1300,12 @@ class AdminApiController extends Controller
                 $data->transform($mapCallback);
             }
 
-            return response()->json([
+            return [
                 'data' => $data,
                 'total' => $data->count(),
                 'current_page' => 1,
                 'last_page' => 1,
-            ]);
+            ];
         }
 
         $paginator = $query->orderBy($sortBy, $order)->paginate($limit);

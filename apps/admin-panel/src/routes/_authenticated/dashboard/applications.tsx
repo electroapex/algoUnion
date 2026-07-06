@@ -43,7 +43,7 @@ import {
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Label } from "@/components/ui/label";
-import { exportToCSV } from "@/lib/export";
+import { exportToCSV, exportToExcel, exportToPDF } from "@/lib/export";
 import {
   applicationsRepository,
   Application,
@@ -64,7 +64,10 @@ const STATUS_STYLES: Record<ApplicationStatus, string> = {
 
 function ApplicationsPage() {
   const queryClient = useQueryClient();
-  const [query, setQuery] = useState("");
+  const searchParams = Route.useSearch({ strict: false }) as any;
+  const highlightId = searchParams?.highlight;
+
+  const [query, setQuery] = useState(searchParams?.q || "");
   const [status, setStatus] = useState<string>("all");
   const [program, setProgram] = useState<string>("all");
   const [selected, setSelected] = useState<Application | null>(null);
@@ -135,7 +138,8 @@ function ApplicationsPage() {
     onError: () => toast.error("Failed to update status"),
   });
 
-  const handleExport = async () => {
+  const handleExport = async (format: "csv" | "excel" | "pdf") => {
+    const toastId = toast.loading("Generating export...");
     try {
       const res = await applicationsRepository.getApplications({
         limit: "all",
@@ -145,10 +149,19 @@ function ApplicationsPage() {
         sortBy,
         order,
       });
-      exportToCSV(res.data, "applications_export.csv");
-      toast.success("Exported CSV successfully");
+      
+      const filename = `applications_export.${format === "excel" ? "xlsx" : format}`;
+      if (format === "csv") {
+        exportToCSV(res.data, filename);
+      } else if (format === "excel") {
+        exportToExcel(res.data, filename);
+      } else if (format === "pdf") {
+        exportToPDF(res.data, filename, "Applications Export");
+      }
+      
+      toast.success(`Exported ${format.toUpperCase()} successfully`, { id: toastId });
     } catch (e) {
-      toast.error("Failed to export applications");
+      toast.error("Failed to export applications", { id: toastId });
     }
   };
 
@@ -160,13 +173,24 @@ function ApplicationsPage() {
         icon={FileText}
         actions={
           <>
-            <Button
-              variant="outline"
-              className="rounded-xl"
-              onClick={handleExport}
-            >
-              <Download className="mr-2 h-4 w-4" /> Export
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="rounded-xl">
+                  <Download className="mr-2 h-4 w-4" /> Export
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => handleExport("csv")}>
+                  Export as CSV
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExport("excel")}>
+                  Export as Excel
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExport("pdf")}>
+                  Export as PDF
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Popover>
               <PopoverTrigger asChild>
                 <Button className="rounded-xl gradient-primary text-primary-foreground border-0">
@@ -317,7 +341,11 @@ function ApplicationsPage() {
                 : apps.map((a: Application) => (
                     <tr
                       key={a.id}
-                      className="border-b border-border/40 last:border-0 hover:bg-muted/30"
+                      className={`border-b border-border/40 last:border-0 transition-colors ${
+                        a.id === highlightId
+                          ? "bg-primary/10 border-l-2 border-primary hover:bg-primary/20"
+                          : "hover:bg-muted/30"
+                      }`}
                     >
                       <td className="py-3 pl-2">
                         <div className="flex items-center gap-3">
@@ -400,6 +428,18 @@ function ApplicationsPage() {
                                 onClick={() => update(a.id, "approved")}
                               >
                                 Approve
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                onClick={() => {
+                                  if (a.cv) {
+                                    window.open(`http://localhost:8000/${a.cv}`, "_blank");
+                                  } else {
+                                    toast.error("No CV uploaded for this applicant.");
+                                  }
+                                }}
+                              >
+                                <FileText className="mr-2 h-4 w-4" /> View CV
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem

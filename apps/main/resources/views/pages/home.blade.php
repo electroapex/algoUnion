@@ -1,9 +1,13 @@
 @extends('layouts.app')
 
 @section('content')
+    @php
+        $hero = count($heroBanners) > 0 ? $heroBanners->first() : null;
+    @endphp
+
     <!-- HERO BANNER -->
     <div class="w-full">
-        <img src="/banner.png" alt="" class="w-full h-full object-cover" />
+        <img src="{{ $hero && $hero->image_url ? $hero->image_url : '/banner.png' }}" alt="" class="w-full h-full object-cover" />
     </div>
 
     <!-- HERO SECTION -->
@@ -18,29 +22,35 @@
             Cohort 08 · Applications Open
           </span>
                     <h1 class="mt-6 text-5xl font-black leading-[1.05] tracking-tight md:text-7xl">
-                        Join the
-                        <span class="gradient-text animate-gradient">Algo Union</span>
-                        Internship Program
+                        {!! $hero ? htmlspecialchars($hero->title) : 'Join the <span class="gradient-text animate-gradient">Algo Union</span> Internship Program' !!}
                     </h1>
                     <p class="mt-6 max-w-xl text-lg text-muted-foreground">
-                        An immersive engineering residency for students and fresh
-                        graduates. Learn by shipping real products with senior mentors
-                        from Stripe, Linear, Vercel, and Google.
+                        {{ $hero ? $hero->subtitle : 'An immersive engineering residency for students and fresh graduates. Learn by shipping real products with senior mentors.' }}
                     </p>
                     <div class="mt-8 flex flex-wrap items-center gap-3">
-                        <a
-                            href="/apply"
-                            class="group inline-flex items-center gap-2 rounded-2xl gradient-bg animate-gradient px-6 py-3.5 text-sm font-semibold text-white shadow-glow transition-transform hover:scale-[1.03]"
-                        >
-                            Apply Now
-                            <x-icon name="arrow-right" class="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                        </a>
-                        <a
-                            href="/programs"
-                            class="inline-flex items-center gap-2 rounded-2xl glass px-6 py-3.5 text-sm font-semibold transition-transform hover:scale-[1.03]"
-                        >
-                            Explore Programs
-                        </a>
+                        @if($hero && $hero->cta_text)
+                            <a
+                                href="{{ $hero->cta_link }}"
+                                class="group inline-flex items-center gap-2 rounded-2xl gradient-bg animate-gradient px-6 py-3.5 text-sm font-semibold text-white shadow-glow transition-transform hover:scale-[1.03]"
+                            >
+                                {{ $hero->cta_text }}
+                                <x-icon name="arrow-right" class="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                            </a>
+                        @else
+                            <a
+                                href="/apply"
+                                class="group inline-flex items-center gap-2 rounded-2xl gradient-bg animate-gradient px-6 py-3.5 text-sm font-semibold text-white shadow-glow transition-transform hover:scale-[1.03]"
+                            >
+                                Apply Now
+                                <x-icon name="arrow-right" class="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                            </a>
+                            <a
+                                href="/programs"
+                                class="inline-flex items-center gap-2 rounded-2xl glass px-6 py-3.5 text-sm font-semibold transition-transform hover:scale-[1.03]"
+                            >
+                                Explore Programs
+                            </a>
+                        @endif
                     </div>
                     <div class="mt-10 flex items-center gap-6 text-sm text-muted-foreground">
                         <div class="flex -space-x-2">
@@ -138,11 +148,10 @@ await you
             <div class="mb-12 max-w-2xl">
                 <span class="text-xs font-bold uppercase tracking-widest text-brand">About</span>
                 <h2 class="mt-3 text-3xl font-black tracking-tight md:text-5xl">
-                    Software house training the next wave
+                    {{ $pageCopy['home_about_heading'] ?? 'Software house training the next wave' }}
                 </h2>
                 <p class="mt-4 text-lg text-muted-foreground">
-                    Algo Union is a product engineering studio where students become world-class engineers by shipping
-                    alongside senior practitioners.
+                    {{ $pageCopy['home_about_desc'] ?? 'Algo Union is a product engineering studio where students become world-class engineers by shipping alongside senior practitioners.' }}
                 </p>
             </div>
 
@@ -185,55 +194,21 @@ await you
             <div class="mb-12 max-w-2xl">
                 <span class="text-xs font-bold uppercase tracking-widest text-brand">Why Algo Union</span>
                 <h2 class="mt-3 text-3xl font-black tracking-tight md:text-5xl">
-                    Everything you need to become elite
+                    {{ $pageCopy['home_why_heading'] ?? 'Everything you need to become elite' }}
                 </h2>
                 <p class="mt-4 text-lg text-muted-foreground">
-                    Compensation, mentorship, curriculum, and a network — engineered end-to-end for your career.
+                    {{ $pageCopy['home_why_desc'] ?? 'Compensation, mentorship, curriculum, and a network — engineered end-to-end for your career.' }}
                 </p>
             </div>
 
             <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                @php
-                    $benefits = [
-                        [
-                            'icon' => 'target',
-                            'title' => 'Real-World Projects',
-                            'desc' => 'Ship production code alongside senior engineers on client work.'
-                        ],
-                        [
-                            'icon' => 'graduation-cap',
-                            'title' => '1:1 Mentorship',
-                            'desc' => 'Weekly deep-dives with mentors from top product companies.'
-                        ],
-                        [
-                            'icon' => 'trophy',
-                            'title' => 'Completion Certificate',
-                            'desc' => 'Industry-recognized certification and personalized reference letters.'
-                        ],
-                        [
-                            'icon' => 'zap',
-                            'title' => 'Stipend & Perks',
-                            'desc' => 'Competitive stipend, hardware allowance, and premium learning subscriptions.'
-                        ],
-                        [
-                            'icon' => 'shield-check',
-                            'title' => 'Career Placement',
-                            'desc' => 'Direct interview pipelines with our 60+ hiring partners.'
-                        ],
-                        [
-                            'icon' => 'cpu',
-                            'title' => 'Modern Toolchain',
-                            'desc' => 'Work with the latest stacks — TypeScript, Rust, Go, Next, and cloud native.'
-                        ]
-                    ];
-                @endphp
-                @foreach($benefits as $b)
+                @foreach($features as $b)
                     <div class="rounded-2xl glass p-6 transition-transform hover:-translate-y-1">
                         <div class="grid h-11 w-11 place-items-center rounded-xl bg-brand/10 text-brand">
-                            <x-icon name="{{ $b['icon'] }}" class="h-5 w-5" />
+                            <x-icon name="{{ $b->icon ?? 'star' }}" class="h-5 w-5" />
                         </div>
-                        <h3 class="mt-5 font-bold">{{ $b['title'] }}</h3>
-                        <p class="mt-2 text-sm text-muted-foreground">{{ $b['desc'] }}</p>
+                        <h3 class="mt-5 font-bold">{{ $b->title }}</h3>
+                        <p class="mt-2 text-sm text-muted-foreground">{{ $b->description }}</p>
                     </div>
                 @endforeach
             </div>
@@ -332,44 +307,29 @@ await you
             <div class="mb-12 max-w-2xl">
                 <span class="text-xs font-bold uppercase tracking-widest text-brand">Alumni</span>
                 <h2 class="mt-3 text-3xl font-black tracking-tight md:text-5xl">
-                    From apprentice to elite
+                    {{ $pageCopy['home_alumni_heading'] ?? 'From apprentice to elite' }}
                 </h2>
                 <p class="mt-4 text-lg text-muted-foreground">
-                    Alumni now shipping at some of the best product companies in the world.
+                    {{ $pageCopy['home_alumni_desc'] ?? 'Alumni now shipping at some of the best product companies in the world.' }}
                 </p>
             </div>
 
             <div class="grid gap-6 md:grid-cols-3">
-                @php
-                    $testimonials = [
-                        [
-                            'name' => 'Ayesha Malik',
-                            'role' => 'SWE @ Vercel',
-                            'quote' => 'The mentorship compressed two years of learning into six months. I shipped features live in week 3.'
-                        ],
-                        [
-                            'name' => 'Daniyal Ahmed',
-                            'role' => 'ML Engineer @ Stripe',
-                            'quote' => 'Algo Union taught me how real engineering teams operate. The code review culture is world-class.'
-                        ],
-                        [
-                            'name' => 'Sara Khan',
-                            'role' => 'Product Designer @ Linear',
-                            'quote' => 'Cross-functional squads gave me confidence to work with engineers as a peer, not just a handoff.'
-                        ]
-                    ];
-                @endphp
                 @foreach($testimonials as $t)
                     <div class="rounded-3xl glass p-8">
                         <x-icon name="quote" class="h-6 w-6 text-brand" />
                         <p class="mt-4 text-sm leading-relaxed text-foreground/80">
-                            "{{ $t['quote'] }}"
+                            "{{ $t->quote }}"
                         </p>
                         <div class="mt-6 flex items-center gap-3">
-                            <div class="h-10 w-10 rounded-full gradient-bg"></div>
+                            @if($t->image_url)
+                                <img src="{{ $t->image_url }}" alt="{{ $t->name }}" class="h-10 w-10 rounded-full object-cover">
+                            @else
+                                <div class="h-10 w-10 rounded-full gradient-bg"></div>
+                            @endif
                             <div>
-                                <div class="text-sm font-semibold">{{ $t['name'] }}</div>
-                                <div class="text-xs text-muted-foreground">{{ $t['role'] }}</div>
+                                <div class="text-sm font-semibold">{{ $t->name }}</div>
+                                <div class="text-xs text-muted-foreground">{{ $t->role }}</div>
                             </div>
                         </div>
                         <div class="mt-4 flex gap-0.5">
@@ -389,49 +349,25 @@ await you
             <div class="mb-12 max-w-2xl">
                 <span class="text-xs font-bold uppercase tracking-widest text-brand">FAQ</span>
                 <h2 class="mt-3 text-3xl font-black tracking-tight md:text-5xl">
-                    Questions, answered
+                    {{ $pageCopy['home_faq_heading'] ?? 'Questions, answered' }}
                 </h2>
                 <p class="mt-4 text-lg text-muted-foreground">
-                    Everything you need to know before applying.
+                    {{ $pageCopy['home_faq_desc'] ?? 'Everything you need to know before applying.' }}
                 </p>
             </div>
 
             <div class="mx-auto max-w-3xl space-y-3">
-                @php
-                    $faqs = [
-                        [
-                            'q' => 'Who is eligible to apply?',
-                            'a' => 'Students in their final years and recent graduates in CS, SE, or related fields. We also welcome exceptional self-taught engineers.'
-                        ],
-                        [
-                            'q' => 'Is the program remote or onsite?',
-                            'a' => 'Both. We run hybrid cohorts with a strong async culture. Onsite is available in Karachi, Lahore, and Islamabad.'
-                        ],
-                        [
-                            'q' => 'How long is the internship?',
-                            'a' => 'Programs range from 3 to 6 months depending on track. Extensions and conversion to full-time roles are common.'
-                        ],
-                        [
-                            'q' => 'Is there a stipend?',
-                            'a' => 'Yes. All selected interns receive a competitive monthly stipend plus a hardware allowance.'
-                        ],
-                        [
-                            'q' => 'How competitive is admission?',
-                            'a' => 'We accept roughly 4% of applicants per cycle. Passion, curiosity, and grit matter more than credentials.'
-                        ]
-                    ];
-                @endphp
                 @foreach($faqs as $f)
                     <div class="rounded-2xl glass overflow-hidden faq-item">
                         <button
                             class="flex w-full items-center justify-between gap-4 p-5 text-left faq-toggle focus:outline-none"
                         >
-                            <span class="font-semibold text-foreground">{{ $f['q'] }}</span>
+                            <span class="font-semibold text-foreground">{{ $f->question }}</span>
                             <x-icon name="chevron-down"
                                     class="h-5 w-5 shrink-0 text-brand transition-transform duration-300 faq-chevron" />
                         </button>
                         <div class="hidden px-5 pb-5 text-sm text-muted-foreground animate-reveal faq-answer">
-                            {{ $f['a'] }}
+                            {{ $f->answer }}
                         </div>
                     </div>
                 @endforeach

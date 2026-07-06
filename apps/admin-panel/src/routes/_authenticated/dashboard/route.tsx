@@ -57,6 +57,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { applicationsRepository, notificationsRepository } from "@/repositories";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { MessagesDropdown } from "@/components/admin/MessagesDropdown";
+import { QuickActions } from "@/components/admin/QuickActions";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: AdminShell,
@@ -408,41 +410,16 @@ function TopBar({
   return (
     <header className="sticky top-0 z-30 border-b border-border/60 bg-background/70 backdrop-blur-xl">
       <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
-        <button
-          onClick={onMobileOpen}
-          className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-card hover:bg-accent lg:hidden"
-        >
-          <Menu className="h-4 w-4" />
-        </button>
-
-        {/* Search */}
-        <div className="relative hidden max-w-md flex-1 md:flex">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search applications, students, interviews..."
-            className="h-10 rounded-xl border-border bg-muted/40 pl-10 pr-14 text-sm"
-          />
-          <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground lg:flex">
-            ⌘K
-          </kbd>
-        </div>
+      <button
+        onClick={onMobileOpen}
+        className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-card hover:bg-accent lg:hidden"
+      >
+        <Menu className="h-4 w-4" />
+      </button>
 
         <div className="ml-auto flex items-center gap-1">
-          <IconButton label="Quick actions">
-            <Zap className="h-4 w-4" />
-          </IconButton>
-          
-          <Popover>
-            <PopoverTrigger asChild>
-              <button className="relative grid h-10 w-10 place-items-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
-                <MessageSquare className="h-4 w-4" />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 rounded-2xl p-4">
-              <h4 className="font-medium text-sm mb-2">Messages</h4>
-              <div className="text-sm text-muted-foreground py-4 text-center">No new messages</div>
-            </PopoverContent>
-          </Popover>
+          <QuickActions />
+          <MessagesDropdown />
 
           <Popover>
             <PopoverTrigger asChild>
@@ -557,6 +534,7 @@ function TopBar({
           </DropdownMenu>
         </div>
       </div>
+      {/* Offline Navbar Search has moved to header */}
     </header>
   );
 }

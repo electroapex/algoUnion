@@ -13,6 +13,32 @@ const SheetTrigger = SheetPrimitive.Trigger;
 
 const SheetClose = SheetPrimitive.Close;
 
+let isDropdownClosing = false;
+
+if (typeof document !== 'undefined') {
+  const trackDropdown = () => {
+    const hasOpenSelect = document.querySelector('[role="listbox"]') !== null;
+    const hasOpenMenu = document.querySelector('[role="menu"]') !== null;
+    isDropdownClosing = hasOpenSelect || hasOpenMenu;
+  };
+
+  const resetTracker = () => {
+    setTimeout(() => {
+      isDropdownClosing = false;
+    }, 50);
+  };
+
+  document.addEventListener('pointerdown', trackDropdown, true);
+  document.addEventListener('pointerup', resetTracker, true);
+  
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') trackDropdown();
+  }, true);
+  document.addEventListener('keyup', (e) => {
+    if (e.key === 'Escape') resetTracker();
+  }, true);
+}
+
 const SheetPortal = SheetPrimitive.Portal;
 
 const SheetOverlay = React.forwardRef<
@@ -63,6 +89,49 @@ const SheetContent = React.forwardRef<
     <SheetPrimitive.Content
       ref={ref}
       className={cn(sheetVariants({ side }), className)}
+      onPointerDownOutside={(e) => {
+        if (isDropdownClosing) {
+          e.preventDefault();
+          return;
+        }
+        const target = e.target as HTMLElement;
+        if (
+          target &&
+          (target.closest("[data-radix-select-viewport]") ||
+            target.closest("[data-radix-popper-content-wrapper]") ||
+            target.closest('[role="listbox"]') ||
+            target.closest('[role="menu"]'))
+        ) {
+          e.preventDefault();
+          return;
+        }
+        if (props.onPointerDownOutside) props.onPointerDownOutside(e);
+      }}
+      onInteractOutside={(e) => {
+        if (isDropdownClosing) {
+          e.preventDefault();
+          return;
+        }
+        const target = e.target as HTMLElement;
+        if (
+          target &&
+          (target.closest("[data-radix-select-viewport]") ||
+            target.closest("[data-radix-popper-content-wrapper]") ||
+            target.closest('[role="listbox"]') ||
+            target.closest('[role="menu"]'))
+        ) {
+          e.preventDefault();
+          return;
+        }
+        if (props.onInteractOutside) props.onInteractOutside(e);
+      }}
+      onFocusOutside={(e) => {
+        if (isDropdownClosing) {
+          e.preventDefault();
+          return;
+        }
+        if (props.onFocusOutside) props.onFocusOutside(e);
+      }}
       {...props}
     >
       <SheetPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">

@@ -3,6 +3,33 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 
 import { cn } from "@/lib/utils";
 
+let isDropdownClosing = false;
+
+if (typeof document !== 'undefined') {
+  const trackDropdown = () => {
+    const hasOpenSelect = document.querySelector('[role="listbox"]') !== null;
+    const hasOpenMenu = document.querySelector('[role="menu"]') !== null;
+    isDropdownClosing = hasOpenSelect || hasOpenMenu;
+  };
+
+  const resetTracker = () => {
+    // Reset after a small delay to ensure all event phases complete
+    setTimeout(() => {
+      isDropdownClosing = false;
+    }, 50); // 50ms is enough to cover pointerup/click sequence
+  };
+
+  document.addEventListener('pointerdown', trackDropdown, true);
+  document.addEventListener('pointerup', resetTracker, true);
+  
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') trackDropdown();
+  }, true);
+  document.addEventListener('keyup', (e) => {
+    if (e.key === 'Escape') resetTracker();
+  }, true);
+}
+
 const Popover = PopoverPrimitive.Root;
 
 const PopoverTrigger = PopoverPrimitive.Trigger;
@@ -22,6 +49,51 @@ const PopoverContent = React.forwardRef<
         "z-50 w-72 rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--radix-popover-content-transform-origin)",
         className,
       )}
+      onPointerDownOutside={(e) => {
+        if (isDropdownClosing) {
+          e.preventDefault();
+          return;
+        }
+        
+        const target = e.target as HTMLElement;
+        if (
+          target &&
+          (target.closest("[data-radix-select-viewport]") ||
+            target.closest("[data-radix-popper-content-wrapper]") ||
+            target.closest('[role="listbox"]') ||
+            target.closest('[role="menu"]'))
+        ) {
+          e.preventDefault();
+          return;
+        }
+        if (props.onPointerDownOutside) props.onPointerDownOutside(e);
+      }}
+      onInteractOutside={(e) => {
+        if (isDropdownClosing) {
+          e.preventDefault();
+          return;
+        }
+
+        const target = e.target as HTMLElement;
+        if (
+          target &&
+          (target.closest("[data-radix-select-viewport]") ||
+            target.closest("[data-radix-popper-content-wrapper]") ||
+            target.closest('[role="listbox"]') ||
+            target.closest('[role="menu"]'))
+        ) {
+          e.preventDefault();
+          return;
+        }
+        if (props.onInteractOutside) props.onInteractOutside(e);
+      }}
+      onFocusOutside={(e) => {
+        if (isDropdownClosing) {
+          e.preventDefault();
+          return;
+        }
+        if (props.onFocusOutside) props.onFocusOutside(e);
+      }}
       {...props}
     />
   </PopoverPrimitive.Portal>

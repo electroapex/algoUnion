@@ -9,12 +9,10 @@
         Our Story
       </span>
       <h1 class="mt-4 text-5xl font-black tracking-tight md:text-6xl">
-        Building the <span class="gradient-text">engineering</span> talent the world needs
+        {!! $pageCopy['about_hero_heading'] ?? 'Building the <span class="gradient-text">engineering</span> talent the world needs' !!}
       </h1>
       <p class="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-        Algo Union was founded on a simple belief: world-class engineers are
-        made by shipping real products alongside senior mentors — not by
-        watching lectures.
+        {{ $pageCopy['about_hero_desc'] ?? 'Algo Union was founded on a simple belief: world-class engineers are made by shipping real products alongside senior mentors — not by watching lectures.' }}
       </p>
     </div>
   </section>
@@ -25,10 +23,10 @@
       <div class="mb-12 max-w-2xl">
         <span class="text-xs font-bold uppercase tracking-widest text-brand">Principles</span>
         <h2 class="mt-3 text-3xl font-black tracking-tight md:text-5xl">
-          Mission, vision, and values
+          {{ $pageCopy['about_principles_heading'] ?? 'Mission, vision, and values' }}
         </h2>
         <p class="mt-4 text-lg text-muted-foreground">
-          What drives every cohort and every commit.
+          {{ $pageCopy['about_principles_desc'] ?? 'What drives every cohort and every commit.' }}
         </p>
       </div>
 
@@ -71,30 +69,29 @@
       <div class="mb-12 max-w-2xl">
         <span class="text-xs font-bold uppercase tracking-widest text-brand">Team</span>
         <h2 class="mt-3 text-3xl font-black tracking-tight md:text-5xl">
-          Engineers who love teaching
+          {{ $pageCopy['about_team_heading'] ?? 'Engineers who love teaching' }}
         </h2>
         <p class="mt-4 text-lg text-muted-foreground">
-          A cross-functional team of engineers, designers, and educators.
+          {{ $pageCopy['about_team_desc'] ?? 'A cross-functional team of engineers, designers, and educators.' }}
         </p>
       </div>
 
       <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        @php
-          $team = [
-              ['name' => 'Hamza Raza', 'role' => 'Founder & CEO', 'bio' => 'ex-Google, ex-Stripe'],
-              ['name' => 'Zoya Iqbal', 'role' => 'Head of Curriculum', 'bio' => 'ex-Vercel, ex-Linear'],
-              ['name' => 'Bilal Nasir', 'role' => 'VP Engineering', 'bio' => 'ex-Cloudflare'],
-              ['name' => 'Mahnoor Ali', 'role' => 'Head of Design', 'bio' => 'ex-Figma, ex-Airbnb']
-          ];
-        @endphp
-        @foreach($team as $m)
+        @foreach($teamMembers as $m)
           <div class="rounded-3xl glass p-6 text-center transition-transform hover:-translate-y-1">
-            <div class="mx-auto h-20 w-20 rounded-full gradient-bg shadow-glow"></div>
-            <h3 class="mt-5 font-bold">{{ $m['name'] }}</h3>
-            <p class="text-sm text-brand">{{ $m['role'] }}</p>
-            <p class="mt-1 text-xs text-muted-foreground">{{ $m['bio'] }}</p>
+            @if($m->image_url)
+              <div class="mx-auto h-20 w-20 rounded-full shadow-glow overflow-hidden">
+                <img src="{{ $m->image_url }}" alt="{{ $m->name }}" class="w-full h-full object-cover" />
+              </div>
+            @else
+              <div class="mx-auto h-20 w-20 rounded-full gradient-bg shadow-glow"></div>
+            @endif
+            <h3 class="mt-5 font-bold">{{ $m->name }}</h3>
+            <p class="text-sm text-brand">{{ $m->role }}</p>
+            <p class="mt-1 text-xs text-muted-foreground">{{ $m->bio }}</p>
           </div>
         @endforeach
+
       </div>
     </div>
   </section>
@@ -105,57 +102,34 @@
       <div class="mb-12 max-w-2xl">
         <span class="text-xs font-bold uppercase tracking-widest text-brand">Timeline</span>
         <h2 class="mt-3 text-3xl font-black tracking-tight md:text-5xl">
-          Where we've been
+          {{ $pageCopy['about_timeline_heading'] ?? 'Where we\'ve been' }}
         </h2>
         <p class="mt-4 text-lg text-muted-foreground">
-          Six years of compounding craft.
+          {{ $pageCopy['about_timeline_desc'] ?? 'Six years of compounding craft.' }}
         </p>
       </div>
 
       <div class="relative mx-auto max-w-3xl">
         <div class="absolute left-6 top-0 bottom-0 w-px gradient-bg md:left-1/2"></div>
         <div class="space-y-10">
-          @php
-            $timeline = [
-                [
-                    'year' => '2019',
-                    'title' => 'Founded',
-                    'desc' => 'Started as a small mentorship circle of five engineers.'
-                ],
-                [
-                    'year' => '2021',
-                    'title' => 'First cohort',
-                    'desc' => 'Launched Cohort 01 with 20 interns across 3 tracks.'
-                ],
-                [
-                    'year' => '2023',
-                    'title' => 'Global mentors',
-                    'desc' => 'Recruited mentors from Stripe, Vercel, Google, and Linear.'
-                ],
-                [
-                    'year' => '2025',
-                    'title' => '1200+ alumni',
-                    'desc' => 'Alumni shipping at leading product companies worldwide.'
-                ]
-            ];
-          @endphp
-          @foreach($timeline as $index => $t)
+          @foreach($timelineEvents as $index => $t)
             @php
               $isEven = ($index % 2 === 0);
             @endphp
             <div class="relative flex items-start gap-6 md:justify-normal {{ !$isEven ? 'md:flex-row-reverse md:text-right' : '' }} md:gap-0">
               <div class="relative z-10 grid h-12 w-12 shrink-0 place-items-center rounded-2xl gradient-bg text-sm font-bold text-white shadow-glow md:absolute md:left-1/2 md:-translate-x-1/2">
-                {{ substr($t['year'], 2) }}
+                {{ substr($t->year, 2) }}
               </div>
               <div class="rounded-2xl glass p-6 md:w-[45%] {{ !$isEven ? 'md:mr-auto' : 'md:ml-auto' }}">
                 <div class="text-xs font-bold uppercase tracking-widest text-brand">
-                  {{ $t['year'] }}
+                  {{ $t->year }}
                 </div>
-                <h3 class="mt-2 font-bold">{{ $t['title'] }}</h3>
-                <p class="mt-1 text-sm text-muted-foreground">{{ $t['desc'] }}</p>
+                <h3 class="mt-2 font-bold">{{ $t->title }}</h3>
+                <p class="mt-1 text-sm text-muted-foreground">{{ $t->description }}</p>
               </div>
             </div>
           @endforeach
+
         </div>
       </div>
     </div>
@@ -167,10 +141,10 @@
       <div class="mb-12 max-w-2xl">
         <span class="text-xs font-bold uppercase tracking-widest text-brand">Office</span>
         <h2 class="mt-3 text-3xl font-black tracking-tight md:text-5xl">
-          Where craft happens
+          {{ $pageCopy['about_office_heading'] ?? 'Where craft happens' }}
         </h2>
         <p class="mt-4 text-lg text-muted-foreground">
-          Our studios in Karachi, Lahore, and Islamabad. Async-first, remote-friendly.
+          {{ $pageCopy['about_office_desc'] ?? 'Our studios in Karachi, Lahore, and Islamabad. Async-first, remote-friendly.' }}
         </p>
       </div>
 

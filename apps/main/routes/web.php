@@ -5,16 +5,53 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
+    $heroBanners = HeroBanner::where('is_active', true)->orderBy('sort_order', 'asc')->get();
+    $testimonials = Testimonial::orderBy('sort_order', 'asc')->get();
+    $faqs = Faq::orderBy('sort_order', 'asc')->get();
+    $features = Feature::orderBy('sort_order', 'asc')->get();
+
+    // Page Copy
+    $pageCopyRaw = DB::table('settings')->where('key', 'website_page_copy')->value('value');
+    if (is_string($pageCopyRaw)) {
+        $pageCopy = json_decode($pageCopyRaw, true);
+    } else {
+        $pageCopy = $pageCopyRaw;
+    }
+    if (! is_array($pageCopy)) {
+        $pageCopy = [];
+    }
+
     return view('pages.home', [
         'title' => 'Algo Union — Internship Program for Future Engineers',
         'description' => 'Join the Algo Union Internship Program. Hands-on training in web, mobile, AI, and cloud engineering with elite mentors and real-world projects.',
+        'heroBanners' => $heroBanners,
+        'testimonials' => $testimonials,
+        'faqs' => $faqs,
+        'features' => $features,
+        'pageCopy' => $pageCopy,
     ]);
 });
 
 Route::get('/about', function () {
+    $teamMembers = TeamMember::orderBy('sort_order', 'asc')->get();
+    $timelineEvents = TimelineEvent::orderBy('sort_order', 'asc')->get();
+
+    $pageCopyRaw = DB::table('settings')->where('key', 'website_page_copy')->value('value');
+    if (is_string($pageCopyRaw)) {
+        $pageCopy = json_decode($pageCopyRaw, true);
+    } else {
+        $pageCopy = $pageCopyRaw;
+    }
+    if (! is_array($pageCopy)) {
+        $pageCopy = [];
+    }
+
     return view('pages.about', [
         'title' => 'About — Algo Union',
         'description' => 'The story, mission, and team behind Algo Union — a software house training the next generation of engineers.',
+        'teamMembers' => $teamMembers,
+        'timelineEvents' => $timelineEvents,
+        'pageCopy' => $pageCopy,
     ]);
 });
 
@@ -49,6 +86,13 @@ Route::get('/contact', function () {
 });
 
 use App\Http\Controllers\AdminApiController;
+use App\Models\Faq;
+use App\Models\Feature;
+use App\Models\HeroBanner;
+use App\Models\TeamMember;
+use App\Models\Testimonial;
+use App\Models\TimelineEvent;
+use Illuminate\Support\Facades\DB;
 
 Route::prefix('admin/api')->group(function () {
     // Auth
@@ -62,6 +106,10 @@ Route::prefix('admin/api')->group(function () {
     // Analytics
     Route::get('/analytics/dashboard', [AdminApiController::class, 'getDashboardSummary']);
     Route::get('/analytics/summary', [AdminApiController::class, 'getAnalyticsSummary']);
+
+    // Global Search & Messages
+    Route::get('/search', [AdminApiController::class, 'search']);
+    Route::get('/messages', [AdminApiController::class, 'getMessages']);
 
     // Applications
     Route::get('/applications', [AdminApiController::class, 'getApplications']);
@@ -91,6 +139,26 @@ Route::prefix('admin/api')->group(function () {
     Route::get('/recruiters', [AdminApiController::class, 'getRecruiters']);
     Route::get('/recruiters/stats', [AdminApiController::class, 'getRecruitersStats']);
     Route::post('/recruiters/invite', [AdminApiController::class, 'inviteRecruiter']);
+
+    // Roles & Settings
+    Route::get('/roles', [AdminApiController::class, 'getRoles']);
+    Route::get('/settings', [AdminApiController::class, 'getSettings']);
+
+    // Website Content (New CMS)
+    Route::get('/website/hero-banners', [App\Http\Controllers\AdminWebsiteContentController::class, 'getHeroBanners']);
+    Route::post('/website/hero-banners', [App\Http\Controllers\AdminWebsiteContentController::class, 'storeHeroBanner']);
+    Route::post('/website/hero-banners/{id}', [App\Http\Controllers\AdminWebsiteContentController::class, 'updateHeroBanner']);
+    Route::delete('/website/hero-banners/{id}', [App\Http\Controllers\AdminWebsiteContentController::class, 'deleteHeroBanner']);
+
+    Route::get('/website/team', [App\Http\Controllers\AdminWebsiteContentController::class, 'getTeamMembers']);
+    Route::post('/website/team', [App\Http\Controllers\AdminWebsiteContentController::class, 'storeTeamMember']);
+    Route::post('/website/team/{id}', [App\Http\Controllers\AdminWebsiteContentController::class, 'updateTeamMember']);
+    Route::delete('/website/team/{id}', [App\Http\Controllers\AdminWebsiteContentController::class, 'deleteTeamMember']);
+
+    Route::get('/website/timeline', [App\Http\Controllers\AdminWebsiteContentController::class, 'getTimelineEvents']);
+    Route::post('/website/timeline', [App\Http\Controllers\AdminWebsiteContentController::class, 'storeTimelineEvent']);
+    Route::put('/website/timeline/{id}', [App\Http\Controllers\AdminWebsiteContentController::class, 'updateTimelineEvent']);
+    Route::delete('/website/timeline/{id}', [App\Http\Controllers\AdminWebsiteContentController::class, 'deleteTimelineEvent']);
 
     // Blog
     Route::get('/blog', [AdminApiController::class, 'getPosts']);
@@ -131,8 +199,27 @@ Route::prefix('admin/api')->group(function () {
     Route::get('/website/seo', [AdminApiController::class, 'getSeo']);
     Route::post('/website/seo', [AdminApiController::class, 'updateSeo']);
     Route::get('/website/sections', [AdminApiController::class, 'getSections']);
+    Route::post('/website/sections', [AdminApiController::class, 'updateSections']);
     Route::get('/website/media', [AdminApiController::class, 'getMedia']);
     Route::post('/website/media', [AdminApiController::class, 'uploadMedia']);
+
+    Route::get('/website/testimonials', [AdminWebsiteContentController::class, 'getTestimonials']);
+    Route::post('/website/testimonials', [AdminWebsiteContentController::class, 'storeTestimonial']);
+    Route::post('/website/testimonials/{id}', [AdminWebsiteContentController::class, 'updateTestimonial']);
+    Route::delete('/website/testimonials/{id}', [AdminWebsiteContentController::class, 'deleteTestimonial']);
+
+    Route::get('/website/faqs', [AdminWebsiteContentController::class, 'getFaqs']);
+    Route::post('/website/faqs', [AdminWebsiteContentController::class, 'storeFaq']);
+    Route::put('/website/faqs/{id}', [AdminWebsiteContentController::class, 'updateFaq']);
+    Route::delete('/website/faqs/{id}', [AdminWebsiteContentController::class, 'deleteFaq']);
+
+    Route::get('/website/features', [AdminWebsiteContentController::class, 'getFeatures']);
+    Route::post('/website/features', [AdminWebsiteContentController::class, 'storeFeature']);
+    Route::put('/website/features/{id}', [AdminWebsiteContentController::class, 'updateFeature']);
+    Route::delete('/website/features/{id}', [AdminWebsiteContentController::class, 'deleteFeature']);
+
+    Route::get('/website/page-copy', [AdminApiController::class, 'getPageCopy']);
+    Route::post('/website/page-copy', [AdminApiController::class, 'updatePageCopy']);
 });
 
 Route::get('/admin/{any?}', function ($any = null) {

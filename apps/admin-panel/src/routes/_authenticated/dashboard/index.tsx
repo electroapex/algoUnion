@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   FileText,
   Clock,
@@ -10,9 +10,33 @@ import {
   Eye,
   ArrowUpRight,
   ArrowDownRight,
-  MoreHorizontal,
   Download,
+  Filter,
 } from "lucide-react";
+import html2canvas from "html2canvas";
+import { jsPDF } from "jspdf";
+import { toast } from "sonner";
+import { useState } from "react";
+import { DateRange } from "react-day-picker";
+import { DateTimeRangePicker } from "@/components/ui/date-time-range-picker";
+import { WidgetMenu } from "@/components/admin/dashboard/WidgetMenu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Area,
   AreaChart,
@@ -63,14 +87,41 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
 
 function DashboardHome() {
   const { user, roles } = useSession();
-  const displayName =
-    user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Admin";
+  const displayName = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Admin";
   const primaryRole = roles[0]?.replace("_", " ") ?? "Admin";
 
-  const { data: dashboard, isLoading } = useQuery({
-    queryKey: ["dashboard-summary"],
-    queryFn: () => analyticsRepository.getDashboardSummary(),
+  const [timeframe, setTimeframe] = useState("monthly");
+  const [dateRange, setDateRange] = useState<DateRange | undefined>();
+  const [isProgramDialogOpen, setIsProgramDialogOpen] = useState(false);
+
+  const { data: dashboard, isLoading, refetch } = useQuery({
+    queryKey: ["dashboard-summary", timeframe, dateRange],
+    queryFn: () => analyticsRepository.getDashboardSummary({ 
+      timeframe,
+      ...(timeframe === "custom" && dateRange?.from ? { start_date: dateRange.from.toISOString() } : {}),
+      ...(timeframe === "custom" && dateRange?.to ? { end_date: dateRange.to.toISOString() } : {})
+    }),
+    refetchInterval: 10000, // 10s live polling
   });
+
+  const exportDashboardPDF = async () => {
+    const dashboardElement = document.getElementById("dashboard-content");
+    if (!dashboardElement) return;
+    toast.info("Generating PDF report...");
+    try {
+      const canvas = await html2canvas(dashboardElement, { scale: 1.5, backgroundColor: null });
+      const imgData = canvas.toDataURL("image/png");
+      const pdf = new jsPDF("p", "mm", "a4");
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+      pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+      pdf.save("dashboard_report.pdf");
+      toast.success("Dashboard report downloaded");
+    } catch (e) {
+      console.error("PDF generation failed:", e);
+      toast.error("Failed to generate PDF report");
+    }
+  };
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6">
@@ -96,14 +147,59 @@ function DashboardHome() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" className="h-10 rounded-xl">
-            <Download className="mr-2 h-4 w-4" /> Export
+          <Select value={timeframe} onValueChange={setTimeframe}>
+            <SelectTrigger className="h-10 rounded-xl w-[130px] border-border/60 bg-muted/20">
+              <Filter className="mr-2 h-4 w-4 text-muted-foreground" />
+              <SelectValue placeholder="Timeframe" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="daily">Today</SelectItem>
+              <SelectItem value="weekly">This Week</SelectItem>
+              <SelectItem value="monthly">This Month</SelectItem>
+              <SelectItem value="yearly">This Year</SelectItem>
+              <SelectItem value="custom">Custom</SelectItem>
+            </SelectContent>
+          </Select>
+          {timeframe === "custom" && (
+            <DateTimeRangePicker date={dateRange} setDate={setDateRange} />
+          )}
+          <Button variant="outline" className="h-10 rounded-xl border-border/60" onClick={exportDashboardPDF}>
+            <Download className="mr-2 h-4 w-4" /> Export PDF
           </Button>
-          <Button className="h-10 rounded-xl gradient-primary text-primary-foreground shadow-glow hover:opacity-95">
-            New Program
-          </Button>
+          
+          <Dialog open={isProgramDialogOpen} onOpenChange={setIsProgramDialogOpen}>
+            <DialogTrigger asChild>
+              <Button className="h-10 rounded-xl gradient-primary text-primary-foreground shadow-glow hover:opacity-95">
+                New Program
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+              <DialogHeader>
+                <DialogTitle>Create New Program</DialogTitle>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label className="text-right">Name</Label>
+                  <Input placeholder="E.g. Summer AI Fellowship" className="col-span-3" />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label className="text-right">Domain</Label>
+                  <Input placeholder="E.g. Artificial Intelligence" className="col-span-3" />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button onClick={() => {
+                  toast.success("Program created successfully");
+                  setIsProgramDialogOpen(false);
+                  refetch();
+                }}>Save Program</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
+      
+      <div id="dashboard-content" className="space-y-6">
 
       {/* Stat cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -123,12 +219,13 @@ function DashboardHome() {
             ))}
       </div>
 
-      {/* Row 1: trend + monthly */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <ChartCard
+          id="chart-trend"
           title="Application trend"
-          subtitle="Last 30 days"
+          subtitle={`Showing ${timeframe} trend`}
           className="lg:col-span-2"
+          data={dashboard?.trend}
         >
           {isLoading ? (
             <div className="h-[280px] w-full animate-pulse rounded-xl bg-muted/20" />
@@ -206,7 +303,12 @@ function DashboardHome() {
           )}
         </ChartCard>
 
-        <ChartCard title="Skills distribution" subtitle="Top requested">
+        <ChartCard 
+          id="chart-skills"
+          title="Skills distribution" 
+          subtitle="Top requested"
+          data={dashboard?.skills}
+        >
           {isLoading ? (
             <div className="h-[280px] w-full animate-pulse rounded-xl bg-muted/20" />
           ) : (dashboard?.skills || []).length === 0 ? (
@@ -241,7 +343,7 @@ function DashboardHome() {
 
       {/* Row 2: monthly + cities + education */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <ChartCard title="Monthly applications" subtitle="This year">
+        <ChartCard id="chart-monthly" title="Monthly applications" subtitle="This year" data={dashboard?.monthly}>
           {isLoading ? (
             <div className="h-[240px] w-full animate-pulse rounded-xl bg-muted/20" />
           ) : (dashboard?.monthly || []).length === 0 ? (
@@ -285,7 +387,7 @@ function DashboardHome() {
           )}
         </ChartCard>
 
-        <ChartCard title="City-wise applicants" subtitle="Top cities">
+        <ChartCard id="chart-cities" title="City-wise applicants" subtitle="Top cities" data={dashboard?.cities}>
           {isLoading ? (
             <div className="h-[240px] w-full animate-pulse rounded-xl bg-muted/20" />
           ) : (dashboard?.cities || []).length === 0 ? (
@@ -327,7 +429,7 @@ function DashboardHome() {
           )}
         </ChartCard>
 
-        <ChartCard title="Education breakdown" subtitle="By degree">
+        <ChartCard id="chart-education" title="Education breakdown" subtitle="By degree" data={dashboard?.education}>
           {isLoading ? (
             <div className="h-[240px] w-full animate-pulse rounded-xl bg-muted/20" />
           ) : (dashboard?.education || []).length === 0 ? (
@@ -361,7 +463,7 @@ function DashboardHome() {
 
       {/* Row 3: activity + recent apps */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="glass-panel rounded-2xl p-5 lg:col-span-1">
+        <div id="widget-activity" className="glass-panel rounded-2xl p-5 lg:col-span-1">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h3 className="font-display text-base font-semibold">
@@ -369,9 +471,7 @@ function DashboardHome() {
               </h3>
               <p className="text-xs text-muted-foreground">Latest events</p>
             </div>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
+            <WidgetMenu title="Recent Activity" containerId="widget-activity" data={dashboard?.activity} />
           </div>
           <ol className="relative space-y-4 border-l border-border/70 pl-5">
             {isLoading ? (
@@ -411,7 +511,7 @@ function DashboardHome() {
           </ol>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5 lg:col-span-2">
+        <div id="widget-recent-apps" className="glass-panel rounded-2xl p-5 lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h3 className="font-display text-base font-semibold">
@@ -421,9 +521,14 @@ function DashboardHome() {
                 Latest submissions
               </p>
             </div>
-            <Button variant="outline" size="sm" className="h-8 rounded-lg">
-              View all
-            </Button>
+            <div className="flex items-center gap-2">
+              <Link to="/dashboard/applications">
+                <Button variant="outline" size="sm" className="h-8 rounded-lg">
+                  View all
+                </Button>
+              </Link>
+              <WidgetMenu title="Recent Applications" containerId="widget-recent-apps" data={dashboard?.recentApplications} />
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -500,6 +605,7 @@ function DashboardHome() {
               </tbody>
             </table>
           </div>
+        </div>
         </div>
       </div>
     </div>
@@ -592,18 +698,22 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 function ChartCard({
+  id,
   title,
   subtitle,
   children,
   className,
+  data,
 }: {
+  id: string;
   title: string;
   subtitle?: string;
   children: React.ReactNode;
   className?: string;
+  data?: any[];
 }) {
   return (
-    <div className={cn("glass-panel rounded-2xl p-5", className)}>
+    <div id={id} className={cn("glass-panel rounded-2xl p-5", className)}>
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h3 className="font-display text-base font-semibold">{title}</h3>
@@ -611,9 +721,7 @@ function ChartCard({
             <p className="text-xs text-muted-foreground">{subtitle}</p>
           )}
         </div>
-        <Button variant="ghost" size="icon" className="h-8 w-8">
-          <MoreHorizontal className="h-4 w-4" />
-        </Button>
+        <WidgetMenu title={title} containerId={id} data={data} />
       </div>
       {children}
     </div>

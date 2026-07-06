@@ -21,6 +21,9 @@ import { useQuery } from "@tanstack/react-query";
 import { PageHeader, StatTile } from "@/components/admin/PageHeader";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { analyticsRepository } from "@/repositories";
+import { useState } from "react";
+import { DateRange } from "react-day-picker";
+import { DateTimeRangePicker } from "@/components/ui/date-time-range-picker";
 
 export const Route = createFileRoute("/_authenticated/dashboard/analytics")({
   component: AnalyticsPage,
@@ -35,9 +38,16 @@ const COLORS = [
 ];
 
 function AnalyticsPage() {
+  const [timeframe, setTimeframe] = useState("30d");
+  const [dateRange, setDateRange] = useState<DateRange | undefined>();
+
   const { data: analytics, isLoading } = useQuery({
-    queryKey: ["analytics-summary"],
-    queryFn: () => analyticsRepository.getAnalyticsSummary(),
+    queryKey: ["analytics-summary", timeframe, dateRange],
+    queryFn: () => analyticsRepository.getAnalyticsSummary({ 
+      timeframe,
+      ...(timeframe === "custom" && dateRange?.from ? { start_date: dateRange.from.toISOString() } : {}),
+      ...(timeframe === "custom" && dateRange?.to ? { end_date: dateRange.to.toISOString() } : {})
+    }),
   });
 
   return (
@@ -47,22 +57,30 @@ function AnalyticsPage() {
         description="Deep insights across recruitment funnel, sources, and site traffic."
         icon={BarChart3}
         actions={
-          <Tabs defaultValue="30d">
-            <TabsList className="rounded-xl">
-              <TabsTrigger value="7d" className="rounded-lg">
-                7d
-              </TabsTrigger>
-              <TabsTrigger value="30d" className="rounded-lg">
-                30d
-              </TabsTrigger>
-              <TabsTrigger value="90d" className="rounded-lg">
-                90d
-              </TabsTrigger>
-              <TabsTrigger value="1y" className="rounded-lg">
-                1y
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+          <div className="flex items-center gap-2">
+            <Tabs value={timeframe} onValueChange={setTimeframe}>
+              <TabsList className="rounded-xl">
+                <TabsTrigger value="7d" className="rounded-lg">
+                  7d
+                </TabsTrigger>
+                <TabsTrigger value="30d" className="rounded-lg">
+                  30d
+                </TabsTrigger>
+                <TabsTrigger value="90d" className="rounded-lg">
+                  90d
+                </TabsTrigger>
+                <TabsTrigger value="1y" className="rounded-lg">
+                  1y
+                </TabsTrigger>
+                <TabsTrigger value="custom" className="rounded-lg">
+                  Custom
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            {timeframe === "custom" && (
+              <DateTimeRangePicker date={dateRange} setDate={setDateRange} />
+            )}
+          </div>
         }
       />
 

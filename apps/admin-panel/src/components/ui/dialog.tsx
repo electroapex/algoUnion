@@ -10,6 +10,32 @@ const Dialog = DialogPrimitive.Root;
 
 const DialogTrigger = DialogPrimitive.Trigger;
 
+let isDropdownClosing = false;
+
+if (typeof document !== 'undefined') {
+  const trackDropdown = () => {
+    const hasOpenSelect = document.querySelector('[role="listbox"]') !== null;
+    const hasOpenMenu = document.querySelector('[role="menu"]') !== null;
+    isDropdownClosing = hasOpenSelect || hasOpenMenu;
+  };
+
+  const resetTracker = () => {
+    setTimeout(() => {
+      isDropdownClosing = false;
+    }, 50);
+  };
+
+  document.addEventListener('pointerdown', trackDropdown, true);
+  document.addEventListener('pointerup', resetTracker, true);
+  
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') trackDropdown();
+  }, true);
+  document.addEventListener('keyup', (e) => {
+    if (e.key === 'Escape') resetTracker();
+  }, true);
+}
+
 const DialogPortal = DialogPrimitive.Portal;
 
 const DialogClose = DialogPrimitive.Close;
@@ -42,6 +68,11 @@ const DialogContent = React.forwardRef<
         className,
       )}
       onPointerDownOutside={(e) => {
+        if (isDropdownClosing) {
+          e.preventDefault();
+          return;
+        }
+
         const target = e.target as HTMLElement;
         if (
           target &&
@@ -56,6 +87,11 @@ const DialogContent = React.forwardRef<
         if (onPointerDownOutside) onPointerDownOutside(e);
       }}
       onInteractOutside={(e) => {
+        if (isDropdownClosing) {
+          e.preventDefault();
+          return;
+        }
+
         const target = e.target as HTMLElement;
         if (
           target &&
@@ -68,6 +104,13 @@ const DialogContent = React.forwardRef<
           return;
         }
         if (onInteractOutside) onInteractOutside(e);
+      }}
+      onFocusOutside={(e) => {
+        if (isDropdownClosing) {
+          e.preventDefault();
+          return;
+        }
+        if (props.onFocusOutside) props.onFocusOutside(e);
       }}
       {...props}
     >

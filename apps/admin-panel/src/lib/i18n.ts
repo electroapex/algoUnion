@@ -56,16 +56,22 @@ const resources = {
   }
 };
 
+const savedLanguage = localStorage.getItem('app_language') || 'en';
+
 i18n
   .use(initReactI18next)
   .init({
     resources,
-    lng: "en", // default language
+    lng: savedLanguage,
     fallbackLng: "en",
     interpolation: {
       escapeValue: false 
     }
   });
+
+i18n.on('languageChanged', (lng) => {
+  localStorage.setItem('app_language', lng);
+});
 
 export default i18n;
 (window as any).i18n = i18n;

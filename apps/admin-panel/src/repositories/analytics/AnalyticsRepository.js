@@ -8,11 +8,12 @@ import { GetAnalyticsSummaryRepository } from "./get_analytics_summary/GetAnalyt
 export class AnalyticsRepository {
   /**
    * Retrieves a summary of overview statistics, trends, and recent logs for the dashboard.
+   * @param {Object} params - Query parameters like timeframe
    * @returns {Promise<import("../types").DashboardSummary>}
    */
-  async getDashboardSummary() {
+  async getDashboardSummary(params = {}) {
     return new Promise((resolve, reject) => {
-      new GetDashboardSummaryRepository()
+      new GetDashboardSummaryRepository(params)
         .addOnSuccessListener(resolve)
         .addOnFailureListener(reject)
         .addOnServerExceptionListener(reject)
@@ -22,11 +23,12 @@ export class AnalyticsRepository {
 
   /**
    * Retrieves hiring funnel ratios, conversion rates, and traffic sources.
+   * @param {Object} params - Query parameters like timeframe
    * @returns {Promise<import("../types").AnalyticsSummary>}
    */
-  async getAnalyticsSummary() {
+  async getAnalyticsSummary(params = {}) {
     return new Promise((resolve, reject) => {
-      new GetAnalyticsSummaryRepository()
+      new GetAnalyticsSummaryRepository(params)
         .addOnSuccessListener(resolve)
         .addOnFailureListener(reject)
         .addOnServerExceptionListener(reject)

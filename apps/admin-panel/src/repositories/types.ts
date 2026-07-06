@@ -32,7 +32,7 @@ export type InterviewStatus = "scheduled" | "completed" | "cancelled";
 
 export interface Interview {
   id: string;
-  candidate: string;
+  candidate_name: string;
   role: string;
   interviewer: string;
   date: string;

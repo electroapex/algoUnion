@@ -14,7 +14,10 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { exportToCSV } from "@/lib/export";
+import { exportToCSV, exportToExcel, exportToPDF } from "@/lib/export";
+import { CustomGlassDatePicker } from "@/components/ui/custom-glass-date-picker";
+import { CustomGlassTimePicker } from "@/components/ui/custom-glass-time-picker";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   interviewsRepository,
   Interview,
@@ -41,7 +44,7 @@ function InterviewsPage() {
   const [order, setOrder] = useState("asc");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [formData, setFormData] = useState({
-    candidate: "",
+    candidate_name: "",
     role: "",
     interviewer: "",
     date: "",
@@ -101,7 +104,7 @@ function InterviewsPage() {
       onSuccess: () => {
         setIsDialogOpen(false);
         setFormData({
-          candidate: "",
+          candidate_name: "",
           role: "",
           interviewer: "",
           date: "",
@@ -116,19 +119,29 @@ function InterviewsPage() {
     statusMutation.mutate({ id, status: s });
   };
 
-  const handleExport = async () => {
+  const handleExport = async (format: "csv" | "excel" | "pdf") => {
+    const toastId = toast.loading(`Exporting as ${format.toUpperCase()}...`);
     try {
       const res = await interviewsRepository.getInterviews({
         limit: "all",
         q,
-        status: tab !== "all" ? tab : undefined,
+        status: tab !== "all" ? backendStatus : undefined,
         sortBy,
         order,
       });
-      exportToCSV(res.data, `interviews-${tab}.csv`);
-      toast.success("Exported CSV successfully");
+
+      const filename = `interviews-${tab}.${format === "excel" ? "xlsx" : format}`;
+      if (format === "csv") {
+        exportToCSV(res.data, filename);
+      } else if (format === "excel") {
+        exportToExcel(res.data, filename);
+      } else if (format === "pdf") {
+        exportToPDF(res.data, filename, "Interviews Export");
+      }
+
+      toast.success(`Exported ${format.toUpperCase()} successfully`, { id: toastId });
     } catch (e) {
-      toast.error("Failed to export data");
+      toast.error("Failed to export data", { id: toastId });
     }
   };
 
@@ -140,9 +153,24 @@ function InterviewsPage() {
         icon={CalendarClock}
         actions={
           <div className="flex gap-2">
-            <Button variant="outline" className="rounded-xl" onClick={handleExport}>
-              <Download className="mr-2 h-4 w-4" /> Export CSV
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="rounded-xl">
+                  <Download className="mr-2 h-4 w-4" /> Export
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="rounded-xl">
+                <DropdownMenuItem onClick={() => handleExport("csv")}>
+                  Export as CSV
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExport("excel")}>
+                  Export as Excel
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExport("pdf")}>
+                  Export as PDF
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Popover>
               <PopoverTrigger asChild>
                 <Button variant="outline" className="rounded-xl">
@@ -166,7 +194,7 @@ function InterviewsPage() {
                     <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="date">Date</SelectItem>
-                      <SelectItem value="candidate">Candidate</SelectItem>
+                      <SelectItem value="candidate_name">Candidate</SelectItem>
                       <SelectItem value="status">Status</SelectItem>
                     </SelectContent>
                   </Select>
@@ -197,10 +225,10 @@ function InterviewsPage() {
                   <div className="space-y-2">
                     <Label htmlFor="candidate">Candidate</Label>
                     <Input
-                      id="candidate"
+                      id="candidate_name"
                       required
-                      value={formData.candidate}
-                      onChange={(e) => setFormData({ ...formData, candidate: e.target.value })}
+                      value={formData.candidate_name}
+                      onChange={(e) => setFormData({ ...formData, candidate_name: e.target.value })}
                       className="rounded-xl"
                     />
                   </div>
@@ -226,25 +254,17 @@ function InterviewsPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="date">Date</Label>
-                      <Input
-                        id="date"
-                        type="date"
-                        required
-                        value={formData.date}
-                        onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                        className="rounded-xl"
+                      <Label>Date</Label>
+                      <CustomGlassDatePicker
+                        date={formData.date}
+                        onDateChange={(val) => setFormData({ ...formData, date: val })}
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="time">Time</Label>
-                      <Input
-                        id="time"
-                        type="time"
-                        required
-                        value={formData.time}
-                        onChange={(e) => setFormData({ ...formData, time: e.target.value })}
-                        className="rounded-xl"
+                      <Label>Time</Label>
+                      <CustomGlassTimePicker
+                        time={formData.time}
+                        onTimeChange={(val) => setFormData({ ...formData, time: val })}
                       />
                     </div>
                   </div>
@@ -357,7 +377,7 @@ function InterviewsPage() {
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-medium">{i.candidate}</span>
+                          <span className="font-medium">{i.candidate_name}</span>
                           <Badge
                             variant="outline"
                             className={`rounded-full border ${STATUS_STYLES[i.status]}`}
