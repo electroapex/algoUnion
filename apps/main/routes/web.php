@@ -1,6 +1,14 @@
 <?php
 
+use App\Http\Controllers\AdminApiController;
 use App\Http\Controllers\ApplyController;
+use App\Models\Faq;
+use App\Models\Feature;
+use App\Models\HeroBanner;
+use App\Models\TeamMember;
+use App\Models\Testimonial;
+use App\Models\TimelineEvent;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 
@@ -84,15 +92,6 @@ Route::get('/contact', function () {
         'description' => 'Get in touch with the Algo Union team. We reply within one business day.',
     ]);
 });
-
-use App\Http\Controllers\AdminApiController;
-use App\Models\Faq;
-use App\Models\Feature;
-use App\Models\HeroBanner;
-use App\Models\TeamMember;
-use App\Models\Testimonial;
-use App\Models\TimelineEvent;
-use Illuminate\Support\Facades\DB;
 
 Route::prefix('admin/api')->group(function () {
     // Auth
