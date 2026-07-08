@@ -57,8 +57,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { applicationsRepository, notificationsRepository } from "@/repositories";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { MessagesDropdown } from "@/components/admin/MessagesDropdown";
-import { QuickActions } from "@/components/admin/QuickActions";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: AdminShell,
@@ -77,25 +75,18 @@ const NAV: { section: string; items: NavItem[] }[] = [
     section: "Overview",
     items: [
       { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { to: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
     ],
   },
   {
     section: "Recruitment",
     items: [
       { to: "/dashboard/applications", label: "Applications", icon: FileText },
-      { to: "/dashboard/students", label: "Students", icon: GraduationCap },
-      { to: "/dashboard/interviews", label: "Interviews", icon: CalendarClock },
-      { to: "/dashboard/programs", label: "Internship Programs", icon: Briefcase },
-      { to: "/dashboard/recruiters", label: "Recruiters", icon: Users },
     ],
   },
   {
     section: "Content",
     items: [
       { to: "/dashboard/website", label: "Website Content", icon: Globe },
-      { to: "/dashboard/blog", label: "Blog / News", icon: Newspaper },
-      { to: "/dashboard/announcements", label: "Announcements", icon: Megaphone },
     ],
   },
   {
@@ -105,12 +96,6 @@ const NAV: { section: string; items: NavItem[] }[] = [
         to: "/dashboard/users",
         label: "Users",
         icon: UserCog,
-        requiresRole: ["super_admin"],
-      },
-      {
-        to: "/dashboard/roles",
-        label: "Roles & Permissions",
-        icon: ShieldCheck,
         requiresRole: ["super_admin"],
       },
       { to: "/dashboard/notifications", label: "Notifications", icon: Bell },
@@ -161,10 +146,14 @@ function AdminShell() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Ambient */}
-      <div className="pointer-events-none fixed inset-0 -z-10">
-        <div className="absolute -top-40 -left-40 h-[500px] w-[500px] rounded-full bg-primary/10 blur-3xl" />
-        <div className="absolute top-1/3 -right-40 h-[500px] w-[500px] rounded-full bg-secondary/10 blur-3xl" />
+      {/* Ambient Glass Background */}
+      <div className="pointer-events-none fixed inset-0 -z-10 bg-background overflow-hidden">
+        {/* Soft radial gradients acting as frosted backlights */}
+        <div className="absolute -top-[10%] -left-[10%] h-[70vh] w-[70vw] rounded-[100%] bg-primary/10 mix-blend-normal blur-[100px] animate-pulse duration-1000" />
+        <div className="absolute top-[30%] -right-[20%] h-[80vh] w-[80vw] rounded-[100%] bg-secondary/15 mix-blend-normal blur-[120px] animate-pulse duration-1000 delay-500" />
+        <div className="absolute -bottom-[20%] left-[20%] h-[60vh] w-[60vw] rounded-[100%] bg-accent/20 mix-blend-normal blur-[100px] animate-pulse duration-1000 delay-1000" />
+        {/* Fine grain noise overlay (optional, subtle texture) */}
+        <div className="absolute inset-0 opacity-[0.015] bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSI0IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9IjAuMDUiLz4KPHBhdGggZD0iTTAgMGgxdjFIMHptMiAwaDF2MUgyem0wIDJoMXYxaC0xem0tMiAwaDF2MUgwem0xIDFoMXYxaC0xem0yIDBoMXYxaC0xem0tMi0yaDF2MUgwek0zIDFWMGgxdjFIM3ptLTIgMmgxdjFoLTF6bTIgMGgxdjFoLTF6IiBmaWxsPSIjMDAwIiBmaWxsLW9wYWNpdHk9IjAuMSIvPjwvc3ZnPg==')] pointer-events-none" />
       </div>
 
       <div className="flex min-h-screen w-full">
@@ -220,14 +209,14 @@ function Sidebar({
       {/* Mobile backdrop */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-foreground/40 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 bg-foreground/40  lg:hidden"
           onClick={onMobileClose}
         />
       )}
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-all duration-300 ease-in-out",
+          "fixed inset-y-0 left-0 z-50 flex flex-col glass-panel transition-all duration-300 ease-in-out !border-y-0 !border-l-0 !border-r-border/60",
           collapsed ? "w-[72px]" : "w-[264px]",
           "lg:translate-x-0",
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
@@ -279,8 +268,8 @@ function Sidebar({
                         className={cn(
                           "group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all",
                           active
-                            ? "bg-sidebar-primary/10 text-sidebar-primary shadow-sm"
-                            : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground",
+                            ? "bg-primary/15 text-primary shadow-sm ring-1 ring-primary/20 backdrop-blur-md"
+                            : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground hover:",
                           collapsed && "justify-center px-2",
                         )}
                         title={collapsed ? item.label : undefined}
@@ -328,7 +317,7 @@ function Sidebar({
           <button
             onClick={onToggle}
             className={cn(
-              "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground",
+              "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-sidebar-accent/50 hover: hover:text-sidebar-foreground transition-all",
               collapsed && "justify-center",
             )}
           >
@@ -408,22 +397,20 @@ function TopBar({
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border/60 bg-background/70 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 border-b border-border/40 glass-panel !rounded-none !border-x-0 !border-t-0 bg-background/40">
       <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
-      <button
-        onClick={onMobileOpen}
-        className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-card hover:bg-accent lg:hidden"
-      >
+        <button
+          onClick={onMobileOpen}
+          className="grid h-10 w-10 place-items-center rounded-xl border border-border/50 bg-background/40 backdrop-blur-md hover:bg-accent/50 lg:hidden transition-colors"
+        >
         <Menu className="h-4 w-4" />
       </button>
 
         <div className="ml-auto flex items-center gap-1">
-          <QuickActions />
-          <MessagesDropdown />
 
           <Popover>
             <PopoverTrigger asChild>
-              <button className="relative grid h-10 w-10 place-items-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+              <button className="relative grid h-10 w-10 place-items-center rounded-xl border border-border/50 bg-background/40 backdrop-blur-md text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground">
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
                   <span className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-primary" />
@@ -471,7 +458,7 @@ function TopBar({
           <button
             onClick={toggle}
             aria-label="Toggle theme"
-            className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-border/50 bg-background/40 backdrop-blur-md text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
           >
             {resolvedTheme === "dark" ? (
               <Sun className="h-4 w-4" />
@@ -482,7 +469,7 @@ function TopBar({
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+              <button className="grid h-10 w-10 place-items-center rounded-xl border border-border/50 bg-background/40 backdrop-blur-md text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground">
                 <Languages className="h-4 w-4" />
               </button>
             </DropdownMenuTrigger>
@@ -499,7 +486,7 @@ function TopBar({
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="ml-1 flex items-center gap-2 rounded-xl border border-border bg-card px-2 py-1.5 pr-3 text-sm hover:bg-accent">
+              <button className="ml-1 flex items-center gap-2 rounded-xl border border-border/50 bg-background/40 backdrop-blur-md px-2 py-1.5 pr-3 text-sm hover:bg-accent/50 transition-colors">
                 <Avatar className="h-7 w-7">
                   <AvatarFallback className="gradient-primary text-[11px] font-semibold text-primary-foreground">
                     {initials || "A"}

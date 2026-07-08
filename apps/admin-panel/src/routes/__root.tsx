@@ -130,7 +130,15 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      staleTime: 5 * 60 * 1000, // 5 minutes
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 function RootComponent() {
   return (
@@ -138,6 +146,7 @@ function RootComponent() {
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
           <Outlet />
+          <Toaster />
         </ThemeProvider>
       </QueryClientProvider>
     </Provider>

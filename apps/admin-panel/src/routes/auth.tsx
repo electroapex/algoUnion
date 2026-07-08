@@ -126,7 +126,7 @@ export function AuthPage() {
                       required
                       autoComplete="email"
                       defaultValue=""
-                      className="pl-10 h-11 rounded-xl bg-background/50 backdrop-blur-sm transition-colors focus:bg-background"
+                      className="pl-10 h-11"
                       placeholder="you@algounion.com"
                     />
                   </div>
@@ -156,7 +156,7 @@ export function AuthPage() {
                       required
                       autoComplete="current-password"
                       defaultValue=""
-                      className="pl-10 h-11 rounded-xl bg-background/50 backdrop-blur-sm transition-colors focus:bg-background"
+                      className="pl-10 h-11"
                       placeholder="••••••••"
                     />
                   </div>
@@ -216,7 +216,7 @@ export function AuthPage() {
                       type="email"
                       required
                       defaultValue=""
-                      className="pl-10 h-11 rounded-xl bg-background/50 backdrop-blur-sm transition-colors focus:bg-background"
+                      className="pl-10 h-11"
                       placeholder="you@algounion.com"
                     />
                   </div>

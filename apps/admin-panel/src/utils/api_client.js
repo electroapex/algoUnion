@@ -35,6 +35,7 @@ export const axiosHeadersConfig = {
     "x-api-key": API_KEY,
   },
   timeout: 15000,
+  withCredentials: true,
 };
 
 /**
@@ -140,6 +141,7 @@ export const createAxiosMultipartPostRequest = (route, params = {}) => {
         "x-api-key": API_KEY,
       },
       timeout: 30000,
+      withCredentials: true,
     })
     .then((res) => {
       if (res.status !== 200 && res.status !== 201) {

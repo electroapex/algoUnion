@@ -212,7 +212,15 @@ export interface OrganizationSettings {
   name: string;
   website: string;
   contactEmail: string;
+  supportEmail?: string;
   supportPhone: string;
+  secondaryPhone?: string;
+  officeAddress?: string;
+  city?: string;
+  state?: string;
+  postalCode?: string;
+  country?: string;
+  googleMapsLink?: string;
   about: string;
   timezone: string;
   defaultLanguage: string;

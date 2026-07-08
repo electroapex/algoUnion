@@ -165,7 +165,7 @@ function SettingsPage() {
 
         <TabsContent
           value="organization"
-          className="rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur-sm"
+          className="glass-panel p-6 "
         >
           {isOrgLoading ? (
             <div className="space-y-4 animate-pulse">
@@ -197,8 +197,9 @@ function SettingsPage() {
                   }
                 />
               </div>
+
               <div className="space-y-2">
-                <Label htmlFor="orgMail">Contact email</Label>
+                <Label htmlFor="orgMail">Primary Email</Label>
                 <Input
                   id="orgMail"
                   className="h-11 rounded-xl"
@@ -209,7 +210,19 @@ function SettingsPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="orgPhone">Support phone</Label>
+                <Label htmlFor="orgSupportMail">Support Email (Optional)</Label>
+                <Input
+                  id="orgSupportMail"
+                  className="h-11 rounded-xl"
+                  value={orgForm.supportEmail || ""}
+                  onChange={(e) =>
+                    setOrgForm({ ...orgForm, supportEmail: e.target.value })
+                  }
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="orgPhone">Primary Phone</Label>
                 <Input
                   id="orgPhone"
                   className="h-11 rounded-xl"
@@ -219,8 +232,90 @@ function SettingsPage() {
                   }
                 />
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="orgSecPhone">Secondary Phone (Optional)</Label>
+                <Input
+                  id="orgSecPhone"
+                  className="h-11 rounded-xl"
+                  value={orgForm.secondaryPhone || ""}
+                  onChange={(e) =>
+                    setOrgForm({ ...orgForm, secondaryPhone: e.target.value })
+                  }
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="orgOffice">Office Address</Label>
+                <Input
+                  id="orgOffice"
+                  className="h-11 rounded-xl"
+                  value={orgForm.officeAddress || ""}
+                  onChange={(e) =>
+                    setOrgForm({ ...orgForm, officeAddress: e.target.value })
+                  }
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="orgCity">City</Label>
+                <Input
+                  id="orgCity"
+                  className="h-11 rounded-xl"
+                  value={orgForm.city || ""}
+                  onChange={(e) =>
+                    setOrgForm({ ...orgForm, city: e.target.value })
+                  }
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="orgState">State/Province</Label>
+                <Input
+                  id="orgState"
+                  className="h-11 rounded-xl"
+                  value={orgForm.state || ""}
+                  onChange={(e) =>
+                    setOrgForm({ ...orgForm, state: e.target.value })
+                  }
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="orgPostalCode">Postal Code</Label>
+                <Input
+                  id="orgPostalCode"
+                  className="h-11 rounded-xl"
+                  value={orgForm.postalCode || ""}
+                  onChange={(e) =>
+                    setOrgForm({ ...orgForm, postalCode: e.target.value })
+                  }
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="orgCountry">Country</Label>
+                <Input
+                  id="orgCountry"
+                  className="h-11 rounded-xl"
+                  value={orgForm.country || ""}
+                  onChange={(e) =>
+                    setOrgForm({ ...orgForm, country: e.target.value })
+                  }
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="orgGoogleMaps">Google Maps Link (Embed URL)</Label>
+                <Input
+                  id="orgGoogleMaps"
+                  className="h-11 rounded-xl"
+                  value={orgForm.googleMapsLink || ""}
+                  placeholder="https://www.google.com/maps/embed?pb=..."
+                  onChange={(e) =>
+                    setOrgForm({ ...orgForm, googleMapsLink: e.target.value })
+                  }
+                />
+              </div>
+
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="orgAbout">About</Label>
+                <Label htmlFor="orgAbout">About / Bio</Label>
                 <Textarea
                   id="orgAbout"
                   className="rounded-xl"
@@ -272,7 +367,7 @@ function SettingsPage() {
 
         <TabsContent
           value="appearance"
-          className="rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur-sm"
+          className="glass-panel p-6 "
         >
           <div className="space-y-6">
             <div>
@@ -323,7 +418,7 @@ function SettingsPage() {
 
         <TabsContent
           value="notifications"
-          className="rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur-sm"
+          className="glass-panel p-6 "
         >
           <div className="space-y-4">
             {isNotifsLoading
@@ -354,7 +449,7 @@ function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="security" className="space-y-4">
-          <div className="rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur-sm">
+          <div className="glass-panel p-6 ">
             <h3 className="mb-4 font-display font-semibold">Password</h3>
             <form
               onSubmit={handlePasswordUpdate}
@@ -400,7 +495,7 @@ function SettingsPage() {
               </div>
             </form>
           </div>
-          <div className="rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur-sm">
+          <div className="glass-panel p-6 ">
             <div className="flex items-center justify-between">
               <div>
                 <div className="font-medium">Two-factor authentication</div>

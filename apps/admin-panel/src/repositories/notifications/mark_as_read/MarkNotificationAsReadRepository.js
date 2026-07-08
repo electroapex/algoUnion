@@ -1,5 +1,5 @@
 import { BaseRepository } from "../../__base__/BaseRepository.js";
-import { createAxiosPatchRequest } from "../../../utils/api_client.js";
+import { createAxiosPostRequest } from "../../../utils/api_client.js";
 
 /**
  * Repository class for marking a specific notification as read.
@@ -10,7 +10,7 @@ export class MarkNotificationAsReadRepository extends BaseRepository {
   }
 
   onDevise() {
-    createAxiosPatchRequest(this.endpoint)
+    createAxiosPostRequest(this.endpoint)
       .then((data) => {
         this._onSuccess(data);
       })

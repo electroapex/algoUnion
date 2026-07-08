@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminApiController;
+use App\Http\Controllers\AdminWebsiteContentController;
 use App\Http\Controllers\ApplyController;
 use App\Models\Faq;
 use App\Models\Feature;
@@ -29,6 +30,8 @@ Route::get('/', function () {
         $pageCopy = [];
     }
 
+    $teamMembers = TeamMember::orderBy('sort_order', 'asc')->get();
+
     return view('pages.home', [
         'title' => 'Algo Union — Internship Program for Future Engineers',
         'description' => 'Join the Algo Union Internship Program. Hands-on training in web, mobile, AI, and cloud engineering with elite mentors and real-world projects.',
@@ -36,6 +39,7 @@ Route::get('/', function () {
         'testimonials' => $testimonials,
         'faqs' => $faqs,
         'features' => $features,
+        'teamMembers' => $teamMembers,
         'pageCopy' => $pageCopy,
     ]);
 });
@@ -87,9 +91,52 @@ Route::get('/apply', function () {
 Route::post('/apply', [ApplyController::class, 'submit'])->name('apply.submit');
 
 Route::get('/contact', function () {
+    $orgRaw = DB::table('settings')->where('key', 'settings_organization')->value('value');
+    $org = $orgRaw ? (is_string($orgRaw) ? json_decode($orgRaw, true) : $orgRaw) : [];
+
+    $contactCards = [];
+
+    if (! empty($org['contactEmail'])) {
+        $contactCards[] = ['label' => 'Primary Email', 'value' => $org['contactEmail'], 'icon' => 'mail'];
+    }
+    if (! empty($org['supportEmail'])) {
+        $contactCards[] = ['label' => 'Support Email', 'value' => $org['supportEmail'], 'icon' => 'mail'];
+    }
+    if (! empty($org['supportPhone'])) {
+        $contactCards[] = ['label' => 'Primary Phone', 'value' => $org['supportPhone'], 'icon' => 'phone'];
+    }
+    if (! empty($org['secondaryPhone'])) {
+        $contactCards[] = ['label' => 'Secondary Phone', 'value' => $org['secondaryPhone'], 'icon' => 'phone'];
+    }
+
+    // Address combination
+    $addressParts = [];
+    if (! empty($org['officeAddress'])) {
+        $addressParts[] = $org['officeAddress'];
+    }
+    if (! empty($org['city'])) {
+        $addressParts[] = $org['city'];
+    }
+    if (! empty($org['state'])) {
+        $addressParts[] = $org['state'];
+    }
+    if (! empty($org['postalCode'])) {
+        $addressParts[] = $org['postalCode'];
+    }
+    if (! empty($org['country'])) {
+        $addressParts[] = $org['country'];
+    }
+
+    if (! empty($addressParts)) {
+        $contactCards[] = ['label' => 'Office', 'value' => implode(', ', $addressParts), 'icon' => 'map-pin'];
+    }
+
     return view('pages.contact', [
         'title' => 'Contact — Algo Union',
         'description' => 'Get in touch with the Algo Union team. We reply within one business day.',
+        'org' => $org,
+        'contactCards' => $contactCards,
+        'googleMapsLink' => $org['googleMapsLink'] ?? null,
     ]);
 });
 
@@ -144,20 +191,20 @@ Route::prefix('admin/api')->group(function () {
     Route::get('/settings', [AdminApiController::class, 'getSettings']);
 
     // Website Content (New CMS)
-    Route::get('/website/hero-banners', [App\Http\Controllers\AdminWebsiteContentController::class, 'getHeroBanners']);
-    Route::post('/website/hero-banners', [App\Http\Controllers\AdminWebsiteContentController::class, 'storeHeroBanner']);
-    Route::post('/website/hero-banners/{id}', [App\Http\Controllers\AdminWebsiteContentController::class, 'updateHeroBanner']);
-    Route::delete('/website/hero-banners/{id}', [App\Http\Controllers\AdminWebsiteContentController::class, 'deleteHeroBanner']);
+    Route::get('/website/hero-banners', [AdminWebsiteContentController::class, 'getHeroBanners']);
+    Route::post('/website/hero-banners', [AdminWebsiteContentController::class, 'storeHeroBanner']);
+    Route::post('/website/hero-banners/{id}', [AdminWebsiteContentController::class, 'updateHeroBanner']);
+    Route::delete('/website/hero-banners/{id}', [AdminWebsiteContentController::class, 'deleteHeroBanner']);
 
-    Route::get('/website/team', [App\Http\Controllers\AdminWebsiteContentController::class, 'getTeamMembers']);
-    Route::post('/website/team', [App\Http\Controllers\AdminWebsiteContentController::class, 'storeTeamMember']);
-    Route::post('/website/team/{id}', [App\Http\Controllers\AdminWebsiteContentController::class, 'updateTeamMember']);
-    Route::delete('/website/team/{id}', [App\Http\Controllers\AdminWebsiteContentController::class, 'deleteTeamMember']);
+    Route::get('/website/team', [AdminWebsiteContentController::class, 'getTeamMembers']);
+    Route::post('/website/team', [AdminWebsiteContentController::class, 'storeTeamMember']);
+    Route::post('/website/team/{id}', [AdminWebsiteContentController::class, 'updateTeamMember']);
+    Route::delete('/website/team/{id}', [AdminWebsiteContentController::class, 'deleteTeamMember']);
 
-    Route::get('/website/timeline', [App\Http\Controllers\AdminWebsiteContentController::class, 'getTimelineEvents']);
-    Route::post('/website/timeline', [App\Http\Controllers\AdminWebsiteContentController::class, 'storeTimelineEvent']);
-    Route::put('/website/timeline/{id}', [App\Http\Controllers\AdminWebsiteContentController::class, 'updateTimelineEvent']);
-    Route::delete('/website/timeline/{id}', [App\Http\Controllers\AdminWebsiteContentController::class, 'deleteTimelineEvent']);
+    Route::get('/website/timeline', [AdminWebsiteContentController::class, 'getTimelineEvents']);
+    Route::post('/website/timeline', [AdminWebsiteContentController::class, 'storeTimelineEvent']);
+    Route::put('/website/timeline/{id}', [AdminWebsiteContentController::class, 'updateTimelineEvent']);
+    Route::delete('/website/timeline/{id}', [AdminWebsiteContentController::class, 'deleteTimelineEvent']);
 
     // Blog
     Route::get('/blog', [AdminApiController::class, 'getPosts']);
@@ -185,7 +232,7 @@ Route::prefix('admin/api')->group(function () {
 
     // Settings
     Route::get('/settings/organization', [AdminApiController::class, 'getOrganization']);
-    Route::post('/settings/organization', [AdminApiController::class, 'updateOrganization']);
+    Route::put('/settings/organization', [AdminApiController::class, 'updateOrganization']);
     Route::get('/settings/appearance', [AdminApiController::class, 'getAppearance']);
     Route::post('/settings/appearance', [AdminApiController::class, 'updateAppearance']);
     Route::get('/settings/notifications', [AdminApiController::class, 'getNotificationSettings']);

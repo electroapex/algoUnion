@@ -300,7 +300,7 @@ function ApplicationsPage() {
         )}
       </div>
 
-      <div className="rounded-2xl border border-border/60 bg-card/60 p-4 backdrop-blur-sm">
+      <div className="glass-panel p-4">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

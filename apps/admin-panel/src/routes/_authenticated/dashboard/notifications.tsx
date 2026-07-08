@@ -118,7 +118,7 @@ function NotificationsPage() {
               return (
                 <div
                   key={n.id}
-                  className={`flex items-start gap-3 rounded-2xl border p-4 backdrop-blur-sm transition ${n.unread ? "border-primary/30 bg-primary/5" : "border-border/60 bg-card/60"}`}
+                  className={`flex items-start gap-3 rounded-2xl border p-4 transition ${n.unread ? "border-primary/30 bg-primary/5" : "glass-panel"}`}
                 >
                   <div
                     className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${iconColor}`}

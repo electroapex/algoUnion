@@ -28,14 +28,14 @@ function applyThemeClass(resolved: "light" | "dark") {
 }
 
 function readStored(): Theme {
-  if (typeof window === "undefined") return "system";
+  if (typeof window === "undefined") return "dark";
   try {
     const v = window.localStorage.getItem(STORAGE_KEY);
     if (v === "light" || v === "dark" || v === "system") return v;
   } catch (e) {
     // LocalStorage access is blocked or not supported
   }
-  return "system";
+  return "light";
 }
 
 function resolve(theme: Theme): "light" | "dark" {
@@ -49,7 +49,7 @@ function resolve(theme: Theme): "light" | "dark" {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("system");
+  const [theme, setThemeState] = useState<Theme>("light");
   const [resolvedTheme, setResolved] = useState<"light" | "dark">("light");
 
   // Initial mount — hydrate from localStorage without SSR mismatch
@@ -106,7 +106,11 @@ export const THEME_INIT_SCRIPT = `
 (function(){try{
   var k='${STORAGE_KEY}';
   var s=localStorage.getItem(k);
-  var t=(s==='light'||s==='dark')?s:(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  var t='light';
+  if(s==='light')t='light';
+  else if(s==='dark')t='dark';
+  else if(window.matchMedia('(prefers-color-scheme: dark)').matches)t='dark';
+  else t='light';
   var r=document.documentElement;
   r.classList.remove('light','dark');
   r.classList.add(t);

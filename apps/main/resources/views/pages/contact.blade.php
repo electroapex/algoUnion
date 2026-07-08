@@ -23,15 +23,7 @@
     <div class="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1fr_1.2fr]">
       <!-- Contact Cards & Info -->
       <div class="space-y-4">
-        @php
-          $contacts = [
-              ['label' => 'Email', 'value' => 'hello@algounion.dev', 'icon' => 'mail'],
-              ['label' => 'Phone', 'value' => '+92 300 1234567', 'icon' => 'phone'],
-              ['label' => 'Secondary Phone', 'value' => '+92 300 1234567', 'icon' => 'phone'],
-              ['label' => 'Office', 'value' => 'Plot 42, I.I. Chundrigar Road, Karachi', 'icon' => 'map-pin']
-          ];
-        @endphp
-        @foreach($contacts as $c)
+        @foreach($contactCards as $c)
           <div class="flex items-start gap-4 rounded-2xl glass p-5">
             <div class="grid h-11 w-11 shrink-0 place-items-center rounded-xl gradient-bg text-white shadow-glow">
               <x-icon name="{{ $c['icon'] }}" class="h-5 w-5" />
@@ -74,16 +66,18 @@
           </div>
         </div>
 
+        @if(!empty($googleMapsLink))
         <div class="overflow-hidden rounded-2xl glass">
           <iframe
             title="Algo Union Office"
-            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3620.5!2d67.02!3d24.85!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2sKarachi!5e0!3m2!1sen!2s!4v1700000000000"
+            src="{{ $googleMapsLink }}"
             width="100%"
             height="240"
             style="border: 0;"
             loading="lazy"
           ></iframe>
         </div>
+        @endif
       </div>
 
       <!-- Contact Form -->

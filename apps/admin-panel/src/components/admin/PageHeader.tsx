@@ -54,7 +54,7 @@ export function StatTile({
   icon: React.ComponentType<{ className?: string }>;
 }) {
   return (
-    <div className="rounded-2xl border border-border/60 bg-card/60 p-5 backdrop-blur-sm">
+    <div className="glass-panel p-5">
       <div className="flex items-center justify-between">
         <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
           {label}

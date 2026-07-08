@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Edit, Plus, Trash2 } from "lucide-react";
-import { CmsApi } from "@/repositories/CmsApi";
+import { CmsApi } from "@/services/website";
 import { Textarea } from "@/components/ui/textarea";
 
 export function TestimonialsTab() {
@@ -66,25 +66,27 @@ export function TestimonialsTab() {
   if (isLoading) return <div>Loading...</div>;
 
   return (
-    <div className="space-y-4 max-w-4xl">
+    <div className="space-y-4">
       <div className="flex justify-end">
         <Button onClick={handleCreate}><Plus className="w-4 h-4 mr-2" /> Add Testimonial</Button>
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-6 grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
         {data.map((t: any) => (
-          <div key={t.id} className="rounded-2xl border border-border/60 bg-card/60 p-4 backdrop-blur-sm flex items-start gap-4">
-            <div className="h-12 w-12 rounded-full overflow-hidden shrink-0 bg-muted">
-              {t.image_url ? <img src={t.image_url} alt="" className="h-full w-full object-cover" /> : null}
+          <div key={t.id} className="glass-panel p-4 flex flex-col gap-4">
+            <div className="flex items-start gap-3">
+              <div className="h-12 w-12 rounded-full overflow-hidden shrink-0 bg-muted">
+                {t.image_url ? <img src={t.image_url} alt="" className="h-full w-full object-cover" /> : null}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="font-bold truncate">{t.name}</div>
+                <div className="text-xs text-brand truncate">{t.role}</div>
+              </div>
+              <div className="flex gap-2 shrink-0">
+                <Button size="icon" variant="outline" className="rounded-xl" onClick={() => handleEdit(t)}><Edit className="w-4 h-4" /></Button>
+                <Button size="icon" variant="destructive" className="rounded-xl" onClick={() => deleteMutation.mutate(t.id)}><Trash2 className="w-4 h-4" /></Button>
+              </div>
             </div>
-            <div className="flex-1">
-              <div className="font-bold">{t.name}</div>
-              <div className="text-xs text-brand">{t.role}</div>
-              <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{t.quote}</p>
-            </div>
-            <div className="flex flex-col gap-2">
-              <Button size="icon" variant="outline" onClick={() => handleEdit(t)}><Edit className="w-4 h-4" /></Button>
-              <Button size="icon" variant="destructive" onClick={() => deleteMutation.mutate(t.id)}><Trash2 className="w-4 h-4" /></Button>
-            </div>
+            <p className="text-sm text-muted-foreground line-clamp-3">{t.quote}</p>
           </div>
         ))}
       </div>
@@ -92,12 +94,12 @@ export function TestimonialsTab() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>{editingId ? "Edit" : "Create"} Testimonial</DialogTitle></DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-2"><Label>Name</Label><Input value={form.name} onChange={e => setForm({...form, name: e.target.value})} /></div>
-            <div className="space-y-2"><Label>Role</Label><Input value={form.role} onChange={e => setForm({...form, role: e.target.value})} /></div>
-            <div className="space-y-2"><Label>Quote</Label><Textarea value={form.quote} onChange={e => setForm({...form, quote: e.target.value})} /></div>
-            <div className="space-y-2"><Label>Sort Order</Label><Input type="number" value={form.sort_order} onChange={e => setForm({...form, sort_order: e.target.value})} /></div>
-            <div className="space-y-2"><Label>Image</Label><Input type="file" onChange={e => setForm({...form, image: e.target.files?.[0] || null})} /></div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div><Label>Name</Label><Input className="w-full" value={form.name} onChange={e => setForm({...form, name: e.target.value})} /></div>
+            <div><Label>Role</Label><Input className="w-full" value={form.role} onChange={e => setForm({...form, role: e.target.value})} /></div>
+            <div><Label>Sort Order</Label><Input className="w-full" type="number" value={form.sort_order} onChange={e => setForm({...form, sort_order: e.target.value})} /></div>
+            <div className="md:col-span-2"><Label>Quote</Label><Textarea rows={5} className="w-full" value={form.quote} onChange={e => setForm({...form, quote: e.target.value})} /></div>
+            <div className="md:col-span-2"><Label>Image</Label><Input className="w-full" type="file" onChange={e => setForm({...form, image: e.target.files?.[0] || null})} /></div>
           </div>
           <DialogFooter><Button onClick={handleSave} disabled={saveMutation.isPending}>Save</Button></DialogFooter>
         </DialogContent>
@@ -144,20 +146,20 @@ export function FaqsTab() {
   if (isLoading) return <div>Loading...</div>;
 
   return (
-    <div className="space-y-4 max-w-2xl">
+    <div className="space-y-4">
       <div className="flex justify-end">
         <Button onClick={() => { setEditingId(null); setForm({ question: "", answer: "", sort_order: "0" }); setOpen(true); }}><Plus className="w-4 h-4 mr-2" /> Add FAQ</Button>
       </div>
-      <div className="space-y-3">
+      <div className="grid gap-4 grid-cols-1">
         {data.map((f: any) => (
-          <div key={f.id} className="rounded-2xl border border-border/60 bg-card/60 p-4 backdrop-blur-sm flex justify-between gap-4">
-            <div>
+          <div key={f.id} className="glass-panel p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
               <div className="font-bold">{f.question}</div>
               <p className="mt-1 text-sm text-muted-foreground">{f.answer}</p>
             </div>
-            <div className="flex gap-2">
-              <Button size="icon" variant="outline" onClick={() => { setEditingId(f.id); setForm({ question: f.question, answer: f.answer, sort_order: String(f.sort_order) }); setOpen(true); }}><Edit className="w-4 h-4" /></Button>
-              <Button size="icon" variant="destructive" onClick={() => deleteMutation.mutate(f.id)}><Trash2 className="w-4 h-4" /></Button>
+            <div className="flex gap-2 shrink-0">
+              <Button size="icon" variant="outline" className="rounded-xl" onClick={() => { setEditingId(f.id); setForm({ question: f.question, answer: f.answer, sort_order: String(f.sort_order) }); setOpen(true); }}><Edit className="w-4 h-4" /></Button>
+              <Button size="icon" variant="destructive" className="rounded-xl" onClick={() => deleteMutation.mutate(f.id)}><Trash2 className="w-4 h-4" /></Button>
             </div>
           </div>
         ))}
@@ -165,10 +167,10 @@ export function FaqsTab() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>{editingId ? "Edit" : "Create"} FAQ</DialogTitle></DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-2"><Label>Question</Label><Input value={form.question} onChange={e => setForm({...form, question: e.target.value})} /></div>
-            <div className="space-y-2"><Label>Answer</Label><Textarea value={form.answer} onChange={e => setForm({...form, answer: e.target.value})} /></div>
-            <div className="space-y-2"><Label>Sort Order</Label><Input type="number" value={form.sort_order} onChange={e => setForm({...form, sort_order: e.target.value})} /></div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="md:col-span-2"><Label>Question</Label><Input className="w-full" value={form.question} onChange={e => setForm({...form, question: e.target.value})} /></div>
+            <div className="md:col-span-2"><Label>Answer</Label><Textarea rows={5} className="w-full" value={form.answer} onChange={e => setForm({...form, answer: e.target.value})} /></div>
+            <div><Label>Sort Order</Label><Input className="w-full" type="number" value={form.sort_order} onChange={e => setForm({...form, sort_order: e.target.value})} /></div>
           </div>
           <DialogFooter><Button onClick={handleSave} disabled={saveMutation.isPending}>Save</Button></DialogFooter>
         </DialogContent>
@@ -215,35 +217,35 @@ export function FeaturesTab() {
   if (isLoading) return <div>Loading...</div>;
 
   return (
-    <div className="space-y-4 max-w-2xl">
+    <div className="space-y-4">
       <div className="flex justify-end">
         <Button onClick={() => { setEditingId(null); setForm({ title: "", description: "", icon: "", sort_order: "0" }); setOpen(true); }}><Plus className="w-4 h-4 mr-2" /> Add Feature</Button>
       </div>
-      <div className="space-y-3">
+      <div className="grid gap-6 grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
         {data.map((f: any) => (
-          <div key={f.id} className="rounded-2xl border border-border/60 bg-card/60 p-4 backdrop-blur-sm flex justify-between gap-4">
-            <div>
-              <div className="font-bold flex items-center gap-2">
-                <span className="h-6 w-6 rounded bg-brand/10 flex items-center justify-center text-xs text-brand">{f.icon || 'x'}</span>
-                {f.title}
+          <div key={f.id} className="glass-panel p-4 flex flex-col gap-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="font-bold flex items-center gap-2 min-w-0 flex-1">
+                <span className="h-6 w-6 rounded bg-brand/10 flex items-center justify-center text-xs text-brand shrink-0">{f.icon || 'x'}</span>
+                <span className="truncate">{f.title}</span>
               </div>
-              <p className="mt-1 text-sm text-muted-foreground">{f.description}</p>
+              <div className="flex gap-2 shrink-0">
+                <Button size="icon" variant="outline" className="rounded-xl" onClick={() => { setEditingId(f.id); setForm({ title: f.title, description: f.description, icon: f.icon || "", sort_order: String(f.sort_order) }); setOpen(true); }}><Edit className="w-4 h-4" /></Button>
+                <Button size="icon" variant="destructive" className="rounded-xl" onClick={() => deleteMutation.mutate(f.id)}><Trash2 className="w-4 h-4" /></Button>
+              </div>
             </div>
-            <div className="flex gap-2">
-              <Button size="icon" variant="outline" onClick={() => { setEditingId(f.id); setForm({ title: f.title, description: f.description, icon: f.icon || "", sort_order: String(f.sort_order) }); setOpen(true); }}><Edit className="w-4 h-4" /></Button>
-              <Button size="icon" variant="destructive" onClick={() => deleteMutation.mutate(f.id)}><Trash2 className="w-4 h-4" /></Button>
-            </div>
+            <p className="text-sm text-muted-foreground line-clamp-3">{f.description}</p>
           </div>
         ))}
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>{editingId ? "Edit" : "Create"} Feature</DialogTitle></DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-2"><Label>Title</Label><Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} /></div>
-            <div className="space-y-2"><Label>Description</Label><Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} /></div>
-            <div className="space-y-2"><Label>Icon (lucide name)</Label><Input value={form.icon} onChange={e => setForm({...form, icon: e.target.value})} /></div>
-            <div className="space-y-2"><Label>Sort Order</Label><Input type="number" value={form.sort_order} onChange={e => setForm({...form, sort_order: e.target.value})} /></div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="md:col-span-2"><Label>Title</Label><Input className="w-full" value={form.title} onChange={e => setForm({...form, title: e.target.value})} /></div>
+            <div><Label>Icon (lucide name)</Label><Input className="w-full" value={form.icon} onChange={e => setForm({...form, icon: e.target.value})} /></div>
+            <div><Label>Sort Order</Label><Input className="w-full" type="number" value={form.sort_order} onChange={e => setForm({...form, sort_order: e.target.value})} /></div>
+            <div className="md:col-span-2"><Label>Description</Label><Textarea rows={5} className="w-full" value={form.description} onChange={e => setForm({...form, description: e.target.value})} /></div>
           </div>
           <DialogFooter><Button onClick={handleSave} disabled={saveMutation.isPending}>Save</Button></DialogFooter>
         </DialogContent>
@@ -283,35 +285,35 @@ export function PageCopyTab() {
   };
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div className="rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur-sm space-y-6">
+    <div className="space-y-6">
+      <div className="glass-panel p-6 space-y-8">
         <div>
           <h3 className="font-bold text-lg mb-4">Home Page</h3>
-          <div className="space-y-4">
-            <div className="space-y-2"><Label>About Section Heading</Label><Input value={form.home_about_heading || ''} onChange={e => handleChange('home_about_heading', e.target.value)} /></div>
-            <div className="space-y-2"><Label>About Section Description</Label><Textarea value={form.home_about_desc || ''} onChange={e => handleChange('home_about_desc', e.target.value)} /></div>
-            <div className="space-y-2"><Label>Why Us Heading</Label><Input value={form.home_why_heading || ''} onChange={e => handleChange('home_why_heading', e.target.value)} /></div>
-            <div className="space-y-2"><Label>Why Us Description</Label><Textarea value={form.home_why_desc || ''} onChange={e => handleChange('home_why_desc', e.target.value)} /></div>
-            <div className="space-y-2"><Label>Alumni Heading</Label><Input value={form.home_alumni_heading || ''} onChange={e => handleChange('home_alumni_heading', e.target.value)} /></div>
-            <div className="space-y-2"><Label>Alumni Description</Label><Textarea value={form.home_alumni_desc || ''} onChange={e => handleChange('home_alumni_desc', e.target.value)} /></div>
-            <div className="space-y-2"><Label>FAQ Heading</Label><Input value={form.home_faq_heading || ''} onChange={e => handleChange('home_faq_heading', e.target.value)} /></div>
-            <div className="space-y-2"><Label>FAQ Description</Label><Textarea value={form.home_faq_desc || ''} onChange={e => handleChange('home_faq_desc', e.target.value)} /></div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2"><Label>About Section Heading</Label><Input className="w-full" value={form.home_about_heading || ''} onChange={e => handleChange('home_about_heading', e.target.value)} /></div>
+            <div className="md:col-span-2"><Label>About Section Description</Label><Textarea rows={4} className="w-full" value={form.home_about_desc || ''} onChange={e => handleChange('home_about_desc', e.target.value)} /></div>
+            <div className="space-y-2"><Label>Why Us Heading</Label><Input className="w-full" value={form.home_why_heading || ''} onChange={e => handleChange('home_why_heading', e.target.value)} /></div>
+            <div className="md:col-span-2"><Label>Why Us Description</Label><Textarea rows={3} className="w-full" value={form.home_why_desc || ''} onChange={e => handleChange('home_why_desc', e.target.value)} /></div>
+            <div className="space-y-2"><Label>Alumni Heading</Label><Input className="w-full" value={form.home_alumni_heading || ''} onChange={e => handleChange('home_alumni_heading', e.target.value)} /></div>
+            <div className="md:col-span-2"><Label>Alumni Description</Label><Textarea rows={3} className="w-full" value={form.home_alumni_desc || ''} onChange={e => handleChange('home_alumni_desc', e.target.value)} /></div>
+            <div className="space-y-2"><Label>FAQ Heading</Label><Input className="w-full" value={form.home_faq_heading || ''} onChange={e => handleChange('home_faq_heading', e.target.value)} /></div>
+            <div className="md:col-span-2"><Label>FAQ Description</Label><Textarea rows={3} className="w-full" value={form.home_faq_desc || ''} onChange={e => handleChange('home_faq_desc', e.target.value)} /></div>
           </div>
         </div>
         
         <div>
           <h3 className="font-bold text-lg mb-4">About Page</h3>
-          <div className="space-y-4">
-            <div className="space-y-2"><Label>Hero Heading</Label><Input value={form.about_hero_heading || ''} onChange={e => handleChange('about_hero_heading', e.target.value)} /></div>
-            <div className="space-y-2"><Label>Hero Description</Label><Textarea value={form.about_hero_desc || ''} onChange={e => handleChange('about_hero_desc', e.target.value)} /></div>
-            <div className="space-y-2"><Label>Principles Heading</Label><Input value={form.about_principles_heading || ''} onChange={e => handleChange('about_principles_heading', e.target.value)} /></div>
-            <div className="space-y-2"><Label>Principles Description</Label><Textarea value={form.about_principles_desc || ''} onChange={e => handleChange('about_principles_desc', e.target.value)} /></div>
-            <div className="space-y-2"><Label>Team Heading</Label><Input value={form.about_team_heading || ''} onChange={e => handleChange('about_team_heading', e.target.value)} /></div>
-            <div className="space-y-2"><Label>Team Description</Label><Textarea value={form.about_team_desc || ''} onChange={e => handleChange('about_team_desc', e.target.value)} /></div>
-            <div className="space-y-2"><Label>Timeline Heading</Label><Input value={form.about_timeline_heading || ''} onChange={e => handleChange('about_timeline_heading', e.target.value)} /></div>
-            <div className="space-y-2"><Label>Timeline Description</Label><Textarea value={form.about_timeline_desc || ''} onChange={e => handleChange('about_timeline_desc', e.target.value)} /></div>
-            <div className="space-y-2"><Label>Office Heading</Label><Input value={form.about_office_heading || ''} onChange={e => handleChange('about_office_heading', e.target.value)} /></div>
-            <div className="space-y-2"><Label>Office Description</Label><Textarea value={form.about_office_desc || ''} onChange={e => handleChange('about_office_desc', e.target.value)} /></div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2"><Label>Hero Heading</Label><Input className="w-full" value={form.about_hero_heading || ''} onChange={e => handleChange('about_hero_heading', e.target.value)} /></div>
+            <div className="md:col-span-2"><Label>Hero Description</Label><Textarea rows={3} className="w-full" value={form.about_hero_desc || ''} onChange={e => handleChange('about_hero_desc', e.target.value)} /></div>
+            <div className="space-y-2"><Label>Principles Heading</Label><Input className="w-full" value={form.about_principles_heading || ''} onChange={e => handleChange('about_principles_heading', e.target.value)} /></div>
+            <div className="md:col-span-2"><Label>Principles Description</Label><Textarea rows={3} className="w-full" value={form.about_principles_desc || ''} onChange={e => handleChange('about_principles_desc', e.target.value)} /></div>
+            <div className="space-y-2"><Label>Team Heading</Label><Input className="w-full" value={form.about_team_heading || ''} onChange={e => handleChange('about_team_heading', e.target.value)} /></div>
+            <div className="md:col-span-2"><Label>Team Description</Label><Textarea rows={3} className="w-full" value={form.about_team_desc || ''} onChange={e => handleChange('about_team_desc', e.target.value)} /></div>
+            <div className="space-y-2"><Label>Timeline Heading</Label><Input className="w-full" value={form.about_timeline_heading || ''} onChange={e => handleChange('about_timeline_heading', e.target.value)} /></div>
+            <div className="md:col-span-2"><Label>Timeline Description</Label><Textarea rows={3} className="w-full" value={form.about_timeline_desc || ''} onChange={e => handleChange('about_timeline_desc', e.target.value)} /></div>
+            <div className="space-y-2"><Label>Office Heading</Label><Input className="w-full" value={form.about_office_heading || ''} onChange={e => handleChange('about_office_heading', e.target.value)} /></div>
+            <div className="md:col-span-2"><Label>Office Description</Label><Textarea rows={3} className="w-full" value={form.about_office_desc || ''} onChange={e => handleChange('about_office_desc', e.target.value)} /></div>
           </div>
         </div>
 

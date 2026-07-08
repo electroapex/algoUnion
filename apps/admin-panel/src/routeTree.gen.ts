@@ -17,17 +17,9 @@ import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/dashboard/index'
 import { Route as AuthenticatedAdminWebsiteRouteImport } from './routes/_authenticated/dashboard/website'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/dashboard/users'
-import { Route as AuthenticatedAdminStudentsRouteImport } from './routes/_authenticated/dashboard/students'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/dashboard/settings'
-import { Route as AuthenticatedAdminRolesRouteImport } from './routes/_authenticated/dashboard/roles'
-import { Route as AuthenticatedAdminRecruitersRouteImport } from './routes/_authenticated/dashboard/recruiters'
-import { Route as AuthenticatedAdminProgramsRouteImport } from './routes/_authenticated/dashboard/programs'
 import { Route as AuthenticatedAdminNotificationsRouteImport } from './routes/_authenticated/dashboard/notifications'
-import { Route as AuthenticatedAdminInterviewsRouteImport } from './routes/_authenticated/dashboard/interviews'
-import { Route as AuthenticatedAdminBlogRouteImport } from './routes/_authenticated/dashboard/blog'
 import { Route as AuthenticatedAdminApplicationsRouteImport } from './routes/_authenticated/dashboard/applications'
-import { Route as AuthenticatedAdminAnnouncementsRouteImport } from './routes/_authenticated/dashboard/announcements'
-import { Route as AuthenticatedAdminAnalyticsRouteImport } from './routes/_authenticated/dashboard/analytics'
 
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
@@ -69,33 +61,10 @@ const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AuthenticatedAdminRouteRoute,
 } as any)
-const AuthenticatedAdminStudentsRoute =
-  AuthenticatedAdminStudentsRouteImport.update({
-    id: '/students',
-    path: '/students',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
 const AuthenticatedAdminSettingsRoute =
   AuthenticatedAdminSettingsRouteImport.update({
     id: '/settings',
     path: '/settings',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
-const AuthenticatedAdminRolesRoute = AuthenticatedAdminRolesRouteImport.update({
-  id: '/roles',
-  path: '/roles',
-  getParentRoute: () => AuthenticatedAdminRouteRoute,
-} as any)
-const AuthenticatedAdminRecruitersRoute =
-  AuthenticatedAdminRecruitersRouteImport.update({
-    id: '/recruiters',
-    path: '/recruiters',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
-const AuthenticatedAdminProgramsRoute =
-  AuthenticatedAdminProgramsRouteImport.update({
-    id: '/programs',
-    path: '/programs',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminNotificationsRoute =
@@ -104,33 +73,10 @@ const AuthenticatedAdminNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
-const AuthenticatedAdminInterviewsRoute =
-  AuthenticatedAdminInterviewsRouteImport.update({
-    id: '/interviews',
-    path: '/interviews',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
-const AuthenticatedAdminBlogRoute = AuthenticatedAdminBlogRouteImport.update({
-  id: '/blog',
-  path: '/blog',
-  getParentRoute: () => AuthenticatedAdminRouteRoute,
-} as any)
 const AuthenticatedAdminApplicationsRoute =
   AuthenticatedAdminApplicationsRouteImport.update({
     id: '/applications',
     path: '/applications',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
-const AuthenticatedAdminAnnouncementsRoute =
-  AuthenticatedAdminAnnouncementsRouteImport.update({
-    id: '/announcements',
-    path: '/announcements',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
-const AuthenticatedAdminAnalyticsRoute =
-  AuthenticatedAdminAnalyticsRouteImport.update({
-    id: '/analytics',
-    path: '/analytics',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 
@@ -139,17 +85,9 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/dashboard': typeof AuthenticatedAdminRouteRouteWithChildren
-  '/dashboard/analytics': typeof AuthenticatedAdminAnalyticsRoute
-  '/dashboard/announcements': typeof AuthenticatedAdminAnnouncementsRoute
   '/dashboard/applications': typeof AuthenticatedAdminApplicationsRoute
-  '/dashboard/blog': typeof AuthenticatedAdminBlogRoute
-  '/dashboard/interviews': typeof AuthenticatedAdminInterviewsRoute
   '/dashboard/notifications': typeof AuthenticatedAdminNotificationsRoute
-  '/dashboard/programs': typeof AuthenticatedAdminProgramsRoute
-  '/dashboard/recruiters': typeof AuthenticatedAdminRecruitersRoute
-  '/dashboard/roles': typeof AuthenticatedAdminRolesRoute
   '/dashboard/settings': typeof AuthenticatedAdminSettingsRoute
-  '/dashboard/students': typeof AuthenticatedAdminStudentsRoute
   '/dashboard/users': typeof AuthenticatedAdminUsersRoute
   '/dashboard/website': typeof AuthenticatedAdminWebsiteRoute
   '/dashboard/': typeof AuthenticatedAdminIndexRoute
@@ -158,17 +96,9 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/dashboard/analytics': typeof AuthenticatedAdminAnalyticsRoute
-  '/dashboard/announcements': typeof AuthenticatedAdminAnnouncementsRoute
   '/dashboard/applications': typeof AuthenticatedAdminApplicationsRoute
-  '/dashboard/blog': typeof AuthenticatedAdminBlogRoute
-  '/dashboard/interviews': typeof AuthenticatedAdminInterviewsRoute
   '/dashboard/notifications': typeof AuthenticatedAdminNotificationsRoute
-  '/dashboard/programs': typeof AuthenticatedAdminProgramsRoute
-  '/dashboard/recruiters': typeof AuthenticatedAdminRecruitersRoute
-  '/dashboard/roles': typeof AuthenticatedAdminRolesRoute
   '/dashboard/settings': typeof AuthenticatedAdminSettingsRoute
-  '/dashboard/students': typeof AuthenticatedAdminStudentsRoute
   '/dashboard/users': typeof AuthenticatedAdminUsersRoute
   '/dashboard/website': typeof AuthenticatedAdminWebsiteRoute
   '/dashboard': typeof AuthenticatedAdminIndexRoute
@@ -180,17 +110,9 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/dashboard': typeof AuthenticatedAdminRouteRouteWithChildren
-  '/_authenticated/dashboard/analytics': typeof AuthenticatedAdminAnalyticsRoute
-  '/_authenticated/dashboard/announcements': typeof AuthenticatedAdminAnnouncementsRoute
   '/_authenticated/dashboard/applications': typeof AuthenticatedAdminApplicationsRoute
-  '/_authenticated/dashboard/blog': typeof AuthenticatedAdminBlogRoute
-  '/_authenticated/dashboard/interviews': typeof AuthenticatedAdminInterviewsRoute
   '/_authenticated/dashboard/notifications': typeof AuthenticatedAdminNotificationsRoute
-  '/_authenticated/dashboard/programs': typeof AuthenticatedAdminProgramsRoute
-  '/_authenticated/dashboard/recruiters': typeof AuthenticatedAdminRecruitersRoute
-  '/_authenticated/dashboard/roles': typeof AuthenticatedAdminRolesRoute
   '/_authenticated/dashboard/settings': typeof AuthenticatedAdminSettingsRoute
-  '/_authenticated/dashboard/students': typeof AuthenticatedAdminStudentsRoute
   '/_authenticated/dashboard/users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/dashboard/website': typeof AuthenticatedAdminWebsiteRoute
   '/_authenticated/dashboard/': typeof AuthenticatedAdminIndexRoute
@@ -202,17 +124,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/dashboard'
-    | '/dashboard/analytics'
-    | '/dashboard/announcements'
     | '/dashboard/applications'
-    | '/dashboard/blog'
-    | '/dashboard/interviews'
     | '/dashboard/notifications'
-    | '/dashboard/programs'
-    | '/dashboard/recruiters'
-    | '/dashboard/roles'
     | '/dashboard/settings'
-    | '/dashboard/students'
     | '/dashboard/users'
     | '/dashboard/website'
     | '/dashboard/'
@@ -221,17 +135,9 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/reset-password'
-    | '/dashboard/analytics'
-    | '/dashboard/announcements'
     | '/dashboard/applications'
-    | '/dashboard/blog'
-    | '/dashboard/interviews'
     | '/dashboard/notifications'
-    | '/dashboard/programs'
-    | '/dashboard/recruiters'
-    | '/dashboard/roles'
     | '/dashboard/settings'
-    | '/dashboard/students'
     | '/dashboard/users'
     | '/dashboard/website'
     | '/dashboard'
@@ -242,17 +148,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/_authenticated/dashboard'
-    | '/_authenticated/dashboard/analytics'
-    | '/_authenticated/dashboard/announcements'
     | '/_authenticated/dashboard/applications'
-    | '/_authenticated/dashboard/blog'
-    | '/_authenticated/dashboard/interviews'
     | '/_authenticated/dashboard/notifications'
-    | '/_authenticated/dashboard/programs'
-    | '/_authenticated/dashboard/recruiters'
-    | '/_authenticated/dashboard/roles'
     | '/_authenticated/dashboard/settings'
-    | '/_authenticated/dashboard/students'
     | '/_authenticated/dashboard/users'
     | '/_authenticated/dashboard/website'
     | '/_authenticated/dashboard/'
@@ -322,99 +220,37 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/users'
       preLoaderRoute: typeof AuthenticatedAdminUsersRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/dashboard/students': {
-      id: '/_authenticated/dashboard/students'
-      path: '/students'
-      fullPath: '/dashboard/students'
-      preLoaderRoute: typeof AuthenticatedAdminStudentsRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/dashboard/settings': {
+    }    '/_authenticated/dashboard/settings': {
       id: '/_authenticated/dashboard/settings'
       path: '/settings'
       fullPath: '/dashboard/settings'
       preLoaderRoute: typeof AuthenticatedAdminSettingsRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/dashboard/roles': {
-      id: '/_authenticated/dashboard/roles'
-      path: '/roles'
-      fullPath: '/dashboard/roles'
-      preLoaderRoute: typeof AuthenticatedAdminRolesRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/dashboard/recruiters': {
+    }    '/_authenticated/dashboard/recruiters': {
       id: '/_authenticated/dashboard/recruiters'
       path: '/recruiters'
       fullPath: '/dashboard/recruiters'
       preLoaderRoute: typeof AuthenticatedAdminRecruitersRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/dashboard/programs': {
-      id: '/_authenticated/dashboard/programs'
-      path: '/programs'
-      fullPath: '/dashboard/programs'
-      preLoaderRoute: typeof AuthenticatedAdminProgramsRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/dashboard/notifications': {
+    }    '/_authenticated/dashboard/notifications': {
       id: '/_authenticated/dashboard/notifications'
       path: '/notifications'
       fullPath: '/dashboard/notifications'
       preLoaderRoute: typeof AuthenticatedAdminNotificationsRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/dashboard/interviews': {
-      id: '/_authenticated/dashboard/interviews'
-      path: '/interviews'
-      fullPath: '/dashboard/interviews'
-      preLoaderRoute: typeof AuthenticatedAdminInterviewsRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/dashboard/blog': {
-      id: '/_authenticated/dashboard/blog'
-      path: '/blog'
-      fullPath: '/dashboard/blog'
-      preLoaderRoute: typeof AuthenticatedAdminBlogRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/dashboard/applications': {
-      id: '/_authenticated/dashboard/applications'
-      path: '/applications'
-      fullPath: '/dashboard/applications'
-      preLoaderRoute: typeof AuthenticatedAdminApplicationsRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/dashboard/announcements': {
+    }    '/_authenticated/dashboard/announcements': {
       id: '/_authenticated/dashboard/announcements'
       path: '/announcements'
       fullPath: '/dashboard/announcements'
       preLoaderRoute: typeof AuthenticatedAdminAnnouncementsRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/dashboard/analytics': {
-      id: '/_authenticated/dashboard/analytics'
-      path: '/analytics'
-      fullPath: '/dashboard/analytics'
-      preLoaderRoute: typeof AuthenticatedAdminAnalyticsRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-  }
+    }  }
 }
 
 interface AuthenticatedAdminRouteRouteChildren {
-  AuthenticatedAdminAnalyticsRoute: typeof AuthenticatedAdminAnalyticsRoute
-  AuthenticatedAdminAnnouncementsRoute: typeof AuthenticatedAdminAnnouncementsRoute
   AuthenticatedAdminApplicationsRoute: typeof AuthenticatedAdminApplicationsRoute
-  AuthenticatedAdminBlogRoute: typeof AuthenticatedAdminBlogRoute
-  AuthenticatedAdminInterviewsRoute: typeof AuthenticatedAdminInterviewsRoute
   AuthenticatedAdminNotificationsRoute: typeof AuthenticatedAdminNotificationsRoute
-  AuthenticatedAdminProgramsRoute: typeof AuthenticatedAdminProgramsRoute
-  AuthenticatedAdminRecruitersRoute: typeof AuthenticatedAdminRecruitersRoute
-  AuthenticatedAdminRolesRoute: typeof AuthenticatedAdminRolesRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
-  AuthenticatedAdminStudentsRoute: typeof AuthenticatedAdminStudentsRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
   AuthenticatedAdminWebsiteRoute: typeof AuthenticatedAdminWebsiteRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
@@ -422,17 +258,9 @@ interface AuthenticatedAdminRouteRouteChildren {
 
 const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
   {
-    AuthenticatedAdminAnalyticsRoute: AuthenticatedAdminAnalyticsRoute,
-    AuthenticatedAdminAnnouncementsRoute: AuthenticatedAdminAnnouncementsRoute,
     AuthenticatedAdminApplicationsRoute: AuthenticatedAdminApplicationsRoute,
-    AuthenticatedAdminBlogRoute: AuthenticatedAdminBlogRoute,
-    AuthenticatedAdminInterviewsRoute: AuthenticatedAdminInterviewsRoute,
     AuthenticatedAdminNotificationsRoute: AuthenticatedAdminNotificationsRoute,
-    AuthenticatedAdminProgramsRoute: AuthenticatedAdminProgramsRoute,
-    AuthenticatedAdminRecruitersRoute: AuthenticatedAdminRecruitersRoute,
-    AuthenticatedAdminRolesRoute: AuthenticatedAdminRolesRoute,
     AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
-    AuthenticatedAdminStudentsRoute: AuthenticatedAdminStudentsRoute,
     AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
     AuthenticatedAdminWebsiteRoute: AuthenticatedAdminWebsiteRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,

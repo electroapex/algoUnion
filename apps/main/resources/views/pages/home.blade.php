@@ -25,7 +25,7 @@
                         {!! $hero ? htmlspecialchars($hero->title) : 'Join the <span class="gradient-text animate-gradient">Algo Union</span> Internship Program' !!}
                     </h1>
                     <p class="mt-6 max-w-xl text-lg text-muted-foreground">
-                        {{ $hero ? $hero->subtitle : 'An immersive engineering residency for students and fresh graduates. Learn by shipping real products with senior mentors.' }}
+                        {!! nl2br(e($hero ? $hero->subtitle : 'An immersive engineering residency for students and fresh graduates. Learn by shipping real products with senior mentors.')) !!}
                     </p>
                     <div class="mt-8 flex flex-wrap items-center gap-3">
                         @if($hero && $hero->cta_text)
@@ -151,7 +151,7 @@ await you
                     {{ $pageCopy['home_about_heading'] ?? 'Software house training the next wave' }}
                 </h2>
                 <p class="mt-4 text-lg text-muted-foreground">
-                    {{ $pageCopy['home_about_desc'] ?? 'Algo Union is a product engineering studio where students become world-class engineers by shipping alongside senior practitioners.' }}
+                    {!! nl2br(e($pageCopy['home_about_desc'] ?? 'Algo Union is a product engineering studio where students become world-class engineers by shipping alongside senior practitioners.')) !!}
                 </p>
             </div>
 
@@ -197,7 +197,7 @@ await you
                     {{ $pageCopy['home_why_heading'] ?? 'Everything you need to become elite' }}
                 </h2>
                 <p class="mt-4 text-lg text-muted-foreground">
-                    {{ $pageCopy['home_why_desc'] ?? 'Compensation, mentorship, curriculum, and a network — engineered end-to-end for your career.' }}
+                    {!! nl2br(e($pageCopy['home_why_desc'] ?? 'Compensation, mentorship, curriculum, and a network — engineered end-to-end for your career.')) !!}
                 </p>
             </div>
 
@@ -301,6 +301,38 @@ await you
         </div>
     </section>
 
+    <!-- TEAM SECTION -->
+    <section class="relative px-6 py-20">
+        <div class="mx-auto max-w-7xl">
+            <div class="mb-12 max-w-2xl">
+                <span class="text-xs font-bold uppercase tracking-widest text-brand">Team</span>
+                <h2 class="mt-3 text-3xl font-black tracking-tight md:text-5xl">
+                    {{ $pageCopy['home_team_heading'] ?? 'Meet the mentors' }}
+                </h2>
+                <p class="mt-4 text-lg text-muted-foreground">
+                    {!! nl2br(e($pageCopy['home_team_desc'] ?? 'Senior engineers who have built and scaled systems for millions of users.')) !!}
+                </p>
+            </div>
+            
+            <div class="grid gap-6 sm:grid-cols-2 md:grid-cols-4">
+                @foreach($teamMembers as $m)
+                    <div class="rounded-3xl glass p-6 text-center hover:-translate-y-1 transition-transform">
+                        @if($m->image_url)
+                            <img src="{{ $m->image_url }}" alt="{{ $m->name }}" class="h-24 w-24 mx-auto rounded-full object-cover mb-4">
+                        @else
+                            <div class="h-24 w-24 mx-auto rounded-full gradient-bg mb-4"></div>
+                        @endif
+                        <h3 class="text-lg font-bold">{{ $m->name }}</h3>
+                        <div class="text-sm text-brand font-medium">{{ $m->role }}</div>
+                        <p class="mt-3 text-sm text-muted-foreground line-clamp-3">
+                            {!! nl2br(e($m->bio)) !!}
+                        </p>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
     <!-- TESTIMONIALS -->
     <section class="relative px-6 py-20">
         <div class="mx-auto max-w-7xl">
@@ -310,7 +342,7 @@ await you
                     {{ $pageCopy['home_alumni_heading'] ?? 'From apprentice to elite' }}
                 </h2>
                 <p class="mt-4 text-lg text-muted-foreground">
-                    {{ $pageCopy['home_alumni_desc'] ?? 'Alumni now shipping at some of the best product companies in the world.' }}
+                    {!! nl2br(e($pageCopy['home_alumni_desc'] ?? 'Alumni now shipping at some of the best product companies in the world.')) !!}
                 </p>
             </div>
 
@@ -352,7 +384,7 @@ await you
                     {{ $pageCopy['home_faq_heading'] ?? 'Questions, answered' }}
                 </h2>
                 <p class="mt-4 text-lg text-muted-foreground">
-                    {{ $pageCopy['home_faq_desc'] ?? 'Everything you need to know before applying.' }}
+                    {!! nl2br(e($pageCopy['home_faq_desc'] ?? 'Everything you need to know before applying.')) !!}
                 </p>
             </div>
 
@@ -367,7 +399,7 @@ await you
                                     class="h-5 w-5 shrink-0 text-brand transition-transform duration-300 faq-chevron" />
                         </button>
                         <div class="hidden px-5 pb-5 text-sm text-muted-foreground animate-reveal faq-answer">
-                            {{ $f->answer }}
+                            {!! nl2br(e($f->answer)) !!}
                         </div>
                     </div>
                 @endforeach
