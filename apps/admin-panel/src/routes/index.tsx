@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Sparkles } from "lucide-react";
-
+import { ArrowRight } from "lucide-react";
+import Logo from "../../public/logo.png";
 export const Route = createFileRoute("/")({
   component: LandingPage,
 });
@@ -16,12 +16,8 @@ function LandingPage() {
 
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <div className="flex items-center gap-2">
-          <div className="grid h-9 w-9 place-items-center rounded-xl gradient-primary shadow-glow">
-            <Sparkles className="h-4 w-4 text-primary-foreground" />
-          </div>
-          <span className="font-display text-lg font-bold tracking-tight">
-            Algo Union
-          </span>
+          <img src={Logo} className="h-8 w-8 text-white" alt="Algo Union Logo" />
+          <span className="text-lg font-bold tracking-tight">Algo Union</span>
         </div>
         <Link
           to="/auth"
@@ -33,17 +29,14 @@ function LandingPage() {
 
       <main className="mx-auto max-w-4xl px-6 py-24 text-center">
         <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
-          <span className="h-1.5 w-1.5 rounded-full bg-success" /> Internship
-          program open
+          <span className="h-1.5 w-1.5 rounded-full bg-success" /> Internship program open
         </div>
         <h1 className="mt-6 font-display text-5xl font-bold leading-tight tracking-tight sm:text-7xl">
-          Where the next generation of engineers{" "}
-          <span className="gradient-text">levels up</span>.
+          Where the next generation of engineers <span className="gradient-text">levels up</span>.
         </h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-          Algo Union runs a rigorous internship program for aspiring software
-          engineers. Applications are reviewed by our engineering team through
-          our admin portal.
+          Algo Union runs a rigorous internship program for aspiring software engineers.
+          Applications are reviewed by our engineering team through our admin portal.
         </p>
         <div className="mt-10 flex flex-wrap justify-center gap-3">
           <Link

@@ -26,7 +26,7 @@
 
     <!-- Theme Toggle Setup -->
     <script>
-      if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      if (localStorage.getItem('theme') === 'dark' || !('theme' in localStorage) || window.matchMedia('(prefers-color-scheme: dark)').matches) {
         document.documentElement.classList.add('dark');
       } else {
         document.documentElement.classList.remove('dark');
@@ -36,6 +36,11 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
   </head>
   <body>
+    <div id="scroll-progress" role="progressbar" aria-label="Scroll progress"></div>
+    <div id="page-transition"></div>
+    <button id="scroll-to-top" aria-label="Scroll to top">
+      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+    </button>
     <div aria-hidden="true" class="fixed inset-0 -z-20" style="background: var(--gradient-soft)"></div>
     <div class="relative flex min-h-screen flex-col">
       <x-navbar />

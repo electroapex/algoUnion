@@ -1,9 +1,9 @@
 #!/bin/bash
 set -e
 
-echo "🚀 Preparing ExamBuddy for Hostinger Deployment..."
+echo "🚀 Preparing Project for Hostinger Deployment..."
 
-VERSION="build_v$(date +%Y%m%d_%H%M%S)_$RANDOM"
+VERSION="build_v_$(date +"%d-%h_%Ih_%Mm_%Ss_%p")"
 echo "📌 Build version: $VERSION"
 
 # Clean up any previous builds
@@ -16,15 +16,15 @@ mkdir -p deploy_hostinger/public_html
 
 # 1. Build React Dashboard
 echo "📦 Building React Dashboard Assets..."
-cd apps/admin
-npm install
+cd apps/admin-panel
+# npm install
 npm run build
 cd ../..
 
 # 1.5 Build Main Laravel Vite Assets
 echo "🎨 Building Main Web Assets (CSS/JS)..."
 cd apps/main
-npm install
+# npm install
 npm run build
 cd ../..
 
@@ -72,13 +72,13 @@ echo "Your deployment file is ready: $VERSION.zip"
 echo ""
 echo "=== NEXT STEPS FOR HOSTINGER ==="
 echo "1. Log into your Hostinger File Manager."
-echo "2. Upload '$VERSION.zip' to your root directory (usually /domains/project.algounion.com/)."
+echo "2. Upload '$VERSION.zip' to your root directory (usually /domains/www.your-site.com/)."
 echo "3. Extract the zip file."
 echo "4. You will now have a 'core' folder and a 'public_html' folder — the structure is already correct."
 echo "   - 'public_html/' maps to your Hostinger web root (served over HTTP/S)."
 echo "   - 'core/' sits alongside it (not served, but accessible to PHP)."
 echo "5. Open the '.env' file inside the 'core' folder and update:"
-echo "   APP_URL=https://project.algounion.com"
+echo "   APP_URL=https://www.your-site.com"
 echo "   DB_DATABASE=your_hostinger_db"
 echo "   DB_USERNAME=your_hostinger_db_user"
 echo "   DB_PASSWORD=your_hostinger_db_password"

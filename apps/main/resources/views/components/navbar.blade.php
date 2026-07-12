@@ -45,7 +45,7 @@
       </button>
       <a
         href="/apply"
-        class="inline-flex items-center gap-2 rounded-xl gradient-bg animate-gradient px-4 py-2 text-sm font-semibold text-white shadow-glow transition-transform hover:scale-[1.03]"
+        class="inline-flex items-center gap-2 rounded-xl gradient-bg animate-gradient px-4 py-2 text-sm font-semibold text-white shadow-glow transition-transform hover:scale-[1.03] btn-ripple"
       >
         Apply Now
       </a>
@@ -53,7 +53,7 @@
 
     <button
       id="mobile-menu-toggle"
-      class="md:hidden rounded-lg p-2 hover:bg-accent"
+      class="md:hidden rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-accent"
       aria-label="Menu"
     >
       <x-icon name="menu" class="h-5 w-5 block" id="menu-icon" />
@@ -62,7 +62,7 @@
   </nav>
 
   <!-- Mobile Menu -->
-  <div id="mobile-menu" class="hidden mx-auto mt-2 max-w-7xl rounded-2xl glass-strong p-4 md:hidden animate-reveal">
+  <div id="mobile-menu" class="hidden mx-auto mt-2 max-w-7xl rounded-2xl glass-strong p-4 md:hidden">
     <div class="flex flex-col gap-1">
       @foreach($links as $l)
         @php

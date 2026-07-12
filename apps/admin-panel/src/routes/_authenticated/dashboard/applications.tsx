@@ -338,7 +338,7 @@ function ApplicationsPage() {
                       </td>
                     </tr>
                   ))
-                : apps.map((a: Application) => (
+                : (apps ?? []).map((a: Application) => (
                     <tr
                       key={a.id}
                       className={`border-b border-border/40 last:border-0 transition-colors ${
@@ -433,7 +433,7 @@ function ApplicationsPage() {
                               <DropdownMenuItem
                                 onClick={() => {
                                   if (a.cv) {
-                                    window.open(`http://localhost:8000/${a.cv}`, "_blank");
+                                    window.open(`${BASE_URL}/${a.cv}`, '_blank');
                                   } else {
                                     toast.error("No CV uploaded for this applicant.");
                                   }

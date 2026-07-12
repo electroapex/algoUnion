@@ -41,10 +41,11 @@ function SettingsPage() {
     queryFn: () => settingsRepository.getOrganizationSettings(),
   });
 
-  const { data: notifSettings = [], isLoading: isNotifsLoading } = useQuery({
+  const { data: rawNotifSettings, isLoading: isNotifsLoading } = useQuery({
     queryKey: ["notif-settings"],
     queryFn: () => settingsRepository.getNotificationSettings(),
   });
+  const notifSettings = Array.isArray(rawNotifSettings) ? rawNotifSettings : [];
 
   // Local Form states
   const [orgForm, setOrgForm] = useState<OrganizationSettings>({

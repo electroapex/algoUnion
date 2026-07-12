@@ -56,7 +56,6 @@ class AdminApiController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
-        // Plain text password comparison per per-project rules
         if ($user && $user->password === $request->password) {
             Auth::login($user);
 
@@ -137,7 +136,7 @@ class AdminApiController extends Controller
 
         $user = User::where('email', $request->email)->first();
         if ($user) {
-            $user->password = $request->password; // Plain text per project rules
+            $user->password = $request->password;
             $user->save();
         }
 

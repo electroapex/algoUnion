@@ -4,7 +4,7 @@
   <!-- HERO SECTION -->
   <section class="relative overflow-hidden px-6 pt-20 pb-8">
     <x-blobs />
-    <div class="relative mx-auto max-w-4xl text-center animate-reveal">
+    <div class="relative mx-auto max-w-4xl text-center reveal-fade-up">
       <span class="text-xs font-bold uppercase tracking-widest text-brand">
         Process
       </span>
@@ -75,16 +75,16 @@
             ];
           @endphp
           @foreach($steps as $index => $s)
-            <div
-              class="relative flex gap-6 animate-reveal"
-              style="animation-delay: {{ $index * 0.08 }}s"
-            >
+              <div
+                class="relative flex gap-6 reveal-fade-left"
+                data-delay="{{ $index * 0.08 }}"
+              >
               <div class="relative z-10 grid h-12 w-12 shrink-0 place-items-center rounded-2xl gradient-bg text-white shadow-glow">
                 <x-icon name="{{ $s['icon'] }}" class="h-5 w-5" />
               </div>
-              <div class="flex-1 rounded-2xl glass p-6">
+              <div class="flex-1 rounded-2xl glass p-4 sm:p-6">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h3 class="text-lg font-bold">
+                  <h3 class="text-base sm:text-lg font-bold">
                     <span class="mr-2 text-brand">
                       {{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}.
                     </span>
@@ -104,7 +104,7 @@
       <div class="mt-16 text-center">
         <a
           href="/apply"
-          class="inline-flex items-center gap-2 rounded-2xl gradient-bg animate-gradient px-8 py-4 text-sm font-bold text-white shadow-glow transition-transform hover:scale-[1.03]"
+          class="inline-flex items-center gap-2 rounded-2xl gradient-bg animate-gradient px-6 py-3.5 sm:px-8 sm:py-4 text-sm font-bold text-white shadow-glow transition-transform hover:scale-[1.03] btn-ripple"
         >
           Start your application <x-icon name="arrow-right" class="h-4 w-4" />
         </a>

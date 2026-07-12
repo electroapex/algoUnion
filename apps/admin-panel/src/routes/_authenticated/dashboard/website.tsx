@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { toast } from "sonner";
 import { SeoMetaConfig } from "@/repositories";
 import { CmsApi } from "@/services/website";
+import { BASE_URL } from '@/utils/api_client.js';
 import { PageCopyTab, FeaturesTab, FaqsTab, TestimonialsTab } from "@/components/admin/cms/CmsTabs";
 
 export const Route = createFileRoute("/_authenticated/dashboard/website")({
@@ -205,9 +206,9 @@ function HeroBannersTab({ data, isLoading }: any) {
         <Button onClick={handleCreate}><Plus className="w-4 h-4 mr-2" /> Add Banner</Button>
       </div>
       <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
-        {data.map((b: any) => (
+        {(data ?? []).map((b: any) => (
           <div key={b.id} className="glass-panel p-4 flex flex-col gap-3 relative overflow-hidden group min-h-[180px]">
-            {b.image_url && <img src={`http://localhost:8000${b.image_url}`} className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none" />}
+            {b.image_url && <img src={`${BASE_URL}${b.image_url}`} className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none" />}
             <div className="relative z-10 flex items-start justify-between gap-2">
               <h3 className="font-bold text-lg font-display pr-2 line-clamp-2">{b.title}</h3>
               <div className="flex gap-2 shrink-0">
@@ -291,21 +292,40 @@ function TeamMembersTab({ data, isLoading }: any) {
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <Button onClick={handleCreate}><Plus className="w-4 h-4 mr-2" /> Add Member</Button>
+        <Button onClick={handleCreate}>
+          <Plus className="w-4 h-4 mr-2" /> Add Member
+        </Button>
       </div>
       <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-        {data.map((m: any) => (
+        {(data ?? []).map((m: any) => (
           <div key={m.id} className="glass-panel p-6 text-center transition-all hover:shadow-sm">
             {m.image_url ? (
-              <img src={`http://localhost:8000${m.image_url}`} className="w-20 h-20 mx-auto rounded-full object-cover mb-4 border-2 border-background shadow-sm" />
+              <img
+                src={`${BASE_URL}${m.image_url}`}
+                className="w-20 h-20 mx-auto rounded-full object-cover mb-4 border-2 border-background shadow-sm"
+              />
             ) : (
               <div className="w-20 h-20 mx-auto rounded-full bg-muted mb-4 border-2 border-background shadow-sm" />
             )}
             <h3 className="font-bold font-display">{m.name}</h3>
             <p className="text-sm text-primary font-medium mt-1">{m.role}</p>
             <div className="mt-5 flex justify-center gap-2">
-              <Button size="icon" variant="outline" className="rounded-xl" onClick={() => handleEdit(m)}><Edit className="w-4 h-4" /></Button>
-              <Button size="icon" variant="destructive" className="rounded-xl" onClick={() => deleteMutation.mutate(m.id)}><Trash2 className="w-4 h-4" /></Button>
+              <Button
+                size="icon"
+                variant="outline"
+                className="rounded-xl"
+                onClick={() => handleEdit(m)}
+              >
+                <Edit className="w-4 h-4" />
+              </Button>
+              <Button
+                size="icon"
+                variant="destructive"
+                className="rounded-xl"
+                onClick={() => deleteMutation.mutate(m.id)}
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
             </div>
           </div>
         ))}
@@ -313,15 +333,56 @@ function TeamMembersTab({ data, isLoading }: any) {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>{editingId ? "Edit" : "Create"} Member</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle>{editingId ? 'Edit' : 'Create'} Member</DialogTitle>
+          </DialogHeader>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="md:col-span-2"><Label>Name</Label><Input className="w-full" value={form.name} onChange={e => setForm({...form, name: e.target.value})} /></div>
-            <div><Label>Role</Label><Input className="w-full" value={form.role} onChange={e => setForm({...form, role: e.target.value})} /></div>
-            <div><Label>Sort Order</Label><Input className="w-full" type="number" value={form.sort_order} onChange={e => setForm({...form, sort_order: parseInt(e.target.value) || 0})} /></div>
-            <div className="md:col-span-2"><Label>Bio</Label><Textarea rows={5} className="w-full" value={form.bio} onChange={e => setForm({...form, bio: e.target.value})} /></div>
-            <div className="md:col-span-2"><Label>Avatar Image</Label><Input className="w-full" type="file" onChange={e => setImageFile(e.target.files?.[0] || null)} /></div>
+            <div className="md:col-span-2">
+              <Label>Name</Label>
+              <Input
+                className="w-full"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Role</Label>
+              <Input
+                className="w-full"
+                value={form.role}
+                onChange={(e) => setForm({ ...form, role: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Sort Order</Label>
+              <Input
+                className="w-full"
+                type="number"
+                value={form.sort_order}
+                onChange={(e) => setForm({ ...form, sort_order: parseInt(e.target.value) || 0 })}
+              />
+            </div>
+            <div className="md:col-span-2">
+              <Label>Bio</Label>
+              <Textarea
+                rows={5}
+                className="w-full"
+                value={form.bio}
+                onChange={(e) => setForm({ ...form, bio: e.target.value })}
+              />
+            </div>
+            <div className="md:col-span-2">
+              <Label>Avatar Image</Label>
+              <Input
+                className="w-full"
+                type="file"
+                onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+              />
+            </div>
           </div>
-          <DialogFooter><Button onClick={() => saveMutation.mutate()}>Save</Button></DialogFooter>
+          <DialogFooter>
+            <Button onClick={() => saveMutation.mutate()}>Save</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
@@ -373,7 +434,7 @@ function TimelineTab({ data, isLoading }: any) {
         <Button onClick={handleCreate}><Plus className="w-4 h-4 mr-2" /> Add Event</Button>
       </div>
       <div className="grid gap-4 grid-cols-1">
-        {data.map((t: any) => (
+        {(data ?? []).map((t: any) => (
           <div key={t.id} className="glass-panel p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
               <div className="text-sm font-bold text-primary mb-1">{t.year}</div>
@@ -459,7 +520,7 @@ function SectionsTab({ data }: any) {
         <Button onClick={handleCreate}><Plus className="w-4 h-4 mr-2" /> Add Section</Button>
       </div>
       <div className="grid gap-4 grid-cols-1">
-        {data.map((s: any, i: number) => (
+        {(data ?? []).map((s: any, i: number) => (
           <div key={i} className="glass-panel p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="min-w-0 flex-1">
               <div className="font-medium font-display text-lg">{s.name}</div>

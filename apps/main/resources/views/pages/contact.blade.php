@@ -4,11 +4,11 @@
   <!-- HERO SECTION -->
   <section class="relative overflow-hidden px-6 pt-20 pb-16">
     <x-blobs />
-    <div class="relative mx-auto max-w-4xl text-center animate-reveal">
+    <div class="relative mx-auto max-w-4xl text-center reveal-fade-up">
       <span class="text-xs font-bold uppercase tracking-widest text-brand">
         Contact
       </span>
-      <h1 class="mt-4 text-5xl font-black tracking-tight md:text-6xl">
+      <h1 class="mt-4 text-4xl font-black tracking-tight sm:text-5xl md:text-6xl">
         Let's <span class="gradient-text">talk</span>
       </h1>
       <p class="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
@@ -23,8 +23,8 @@
     <div class="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1fr_1.2fr]">
       <!-- Contact Cards & Info -->
       <div class="space-y-4">
-        @foreach($contactCards as $c)
-          <div class="flex items-start gap-4 rounded-2xl glass p-5">
+        @foreach($contactCards as $index => $c)
+          <div class="flex items-start gap-4 rounded-2xl glass p-5 card-hover reveal-fade-left" data-delay="{{ $index * 0.08 }}">
             <div class="grid h-11 w-11 shrink-0 place-items-center rounded-xl gradient-bg text-white shadow-glow">
               <x-icon name="{{ $c['icon'] }}" class="h-5 w-5" />
             </div>
@@ -37,7 +37,7 @@
           </div>
         @endforeach
 
-        <div class="rounded-2xl glass p-5">
+        <div class="rounded-2xl glass p-5 reveal-fade-left" data-delay="0.25">
           <div class="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
             Follow
           </div>
@@ -83,7 +83,7 @@
       <!-- Contact Form -->
       <form
         id="contact-form"
-        class="rounded-3xl glass-strong p-8 shadow-glass"
+        class="rounded-3xl glass-strong p-6 sm:p-8 shadow-glass reveal-fade-right"
       >
         @csrf
         <h2 class="text-2xl font-bold">Send us a message</h2>
@@ -140,7 +140,7 @@
 
         <button
           type="submit"
-          class="mt-6 inline-flex items-center gap-2 rounded-xl gradient-bg px-6 py-3 text-sm font-semibold text-white shadow-glow transition-transform hover:scale-[1.02]"
+          class="mt-6 inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl gradient-bg px-6 py-3 text-sm font-semibold text-white shadow-glow transition-transform hover:scale-[1.02] btn-ripple"
         >
           <x-icon name="send" class="h-4 w-4" /> Send message
         </button>

@@ -111,7 +111,7 @@ function NotificationsPage() {
                 className="h-20 animate-pulse rounded-2xl bg-muted/20 border border-border/60"
               />
             ))
-          : visible.map((n) => {
+          : (visible ?? []).map((n) => {
               const IconComponent = ICON[n.type]?.icon || Info;
               const iconColor =
                 ICON[n.type]?.color || "bg-primary/15 text-primary";

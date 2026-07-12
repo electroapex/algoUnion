@@ -16,7 +16,7 @@
   <!-- SUCCESS CONTAINER -->
   <section id="apply-success-container" class="hidden relative min-h-[70vh] px-6 py-24">
     <x-blobs />
-    <div class="relative mx-auto max-w-xl rounded-3xl glass-strong p-12 text-center shadow-glass animate-reveal">
+    <div class="relative mx-auto max-w-xl rounded-3xl glass-strong p-6 sm:p-12 text-center shadow-glass reveal-zoom-in">
       <div class="mx-auto grid h-20 w-20 place-items-center rounded-full gradient-bg shadow-glow">
         <x-icon name="check" class="h-10 w-10 text-white" strokeWidth="3" />
       </div>
@@ -38,7 +38,7 @@
   <section id="apply-form-container" class="relative px-4 py-12 md:py-16">
     <x-blobs />
     <div class="relative mx-auto max-w-5xl">
-      <div class="text-center animate-reveal">
+      <div class="text-center reveal-fade-up">
         <span class="inline-flex items-center gap-2 rounded-full glass px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-brand">
           <x-icon name="sparkles" class="h-3 w-3" /> Cohort 08 · Applications Open
         </span>
@@ -60,7 +60,7 @@
           ></div>
         </div>
         <!-- Desktop Steps -->
-        <div class="mt-4 hidden grid-cols-7 gap-2 md:grid">
+        <div class="mt-4 hidden md:grid grid-cols-7 gap-2">
           @foreach($steps as $index => $s)
             <button
               type="button"
@@ -76,10 +76,23 @@
             </button>
           @endforeach
         </div>
+        <!-- Mobile Steps -->
+        <div class="mt-3 flex gap-1 overflow-x-auto md:hidden no-scrollbar px-1" id="mobile-step-dots">
+          @foreach($steps as $index => $s)
+            <button
+              type="button"
+              data-target-step="{{ $index }}"
+              class="apply-step-dot flex shrink-0 flex-col items-center gap-1 rounded-lg px-2 py-1.5 text-[10px] font-medium transition-all {{ $index === 0 ? 'text-foreground' : 'text-muted-foreground/50' }}"
+            >
+              <div class="h-2 w-2 rounded-full transition-all {{ $index === 0 ? 'gradient-bg scale-125' : 'bg-muted-foreground/30' }}"></div>
+              <span>{{ $s['title'] }}</span>
+            </button>
+          @endforeach
+        </div>
       </div>
 
       <!-- Step Card -->
-      <div class="mt-10 rounded-3xl glass-strong p-6 shadow-glass md:p-10 animate-reveal">
+      <div class="mt-10 rounded-3xl glass-strong p-6 shadow-glass md:p-10 reveal-fade-up" data-delay="0.1">
         <form id="apply-form">
           @csrf
           <!-- STEP 0: Personal -->
@@ -365,7 +378,7 @@
         </form>
 
         <!-- Form controls -->
-        <div class="mt-8 flex justify-between border-t border-border/60 pt-6">
+        <div class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-6">
           <button
             type="button"
             id="btn-apply-back"
@@ -377,14 +390,14 @@
           <button
             type="button"
             id="btn-apply-continue"
-            class="inline-flex items-center gap-2 rounded-xl gradient-bg px-6 py-2.5 text-sm font-semibold text-white shadow-glow transition-transform hover:scale-[1.03] focus:outline-none"
+            class="inline-flex items-center gap-2 rounded-xl gradient-bg px-5 py-2.5 sm:px-6 text-sm font-semibold text-white shadow-glow transition-transform hover:scale-[1.03] focus:outline-none"
           >
             Continue <x-icon name="arrow-right" class="h-4 w-4" />
           </button>
           <button
             type="button"
             id="btn-apply-submit"
-            class="hidden inline-flex items-center gap-2 rounded-xl gradient-bg animate-gradient px-6 py-2.5 text-sm font-semibold text-white shadow-glow transition-transform hover:scale-[1.03] focus:outline-none"
+            class="hidden inline-flex items-center gap-2 rounded-xl gradient-bg animate-gradient px-5 py-2.5 sm:px-6 text-sm font-semibold text-white shadow-glow transition-transform hover:scale-[1.03] focus:outline-none"
           >
             <x-icon name="check" class="h-4 w-4" /> Submit Application
           </button>

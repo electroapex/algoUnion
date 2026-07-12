@@ -1,9 +1,0 @@
-@use '../abstracts/variables' as *;
-
-html {
-  scroll-behavior: smooth;
-}
-
-::selection {
-  background-color: rgba($app-primary, 0.2);
-}

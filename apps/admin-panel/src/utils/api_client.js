@@ -1,7 +1,6 @@
 import axios from "axios";
 
-const BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "https://api.algounion.com/v1";
+export const BASE_URL = 'https://algounion.com/';
 const API_KEY = import.meta.env.VITE_API_KEY || "placeholder_api_key";
 
 // Intercept all requests to inject JWT
@@ -26,7 +25,7 @@ axios.interceptors.request.use((config) => {
  * @returns {string} Fully qualified URL.
  */
 export const createApiRoute = (route = "") => {
-  return `${BASE_URL.replace(/\/+$/, "")}/${route.replace(/^\/+/, "")}`;
+  return `${BASE_URL.replace(/\/+$/, "")}/admin/api/${route.replace(/^\/+/, "")}`;
 };
 
 export const axiosHeadersConfig = {

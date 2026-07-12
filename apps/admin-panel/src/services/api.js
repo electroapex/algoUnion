@@ -1,7 +1,7 @@
 import axios from "axios";
 import { toast } from "sonner";
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/admin/api";
+export const API_BASE_URL = "https://algounion.com/admin/api";
 const API_KEY = import.meta.env.VITE_API_KEY || "placeholder_api_key";
 
 export const api = axios.create({

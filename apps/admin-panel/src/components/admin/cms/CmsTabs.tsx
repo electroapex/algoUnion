@@ -16,10 +16,11 @@ export function TestimonialsTab() {
   
   const [form, setForm] = useState({ name: "", role: "", quote: "", sort_order: "0", image: null as File | null });
 
-  const { data = [], isLoading } = useQuery({
+  const { data: rawData, isLoading } = useQuery({
     queryKey: ["cms-testimonials"],
     queryFn: () => CmsApi.getTestimonials(),
   });
+  const data = Array.isArray(rawData) ? rawData : [];
 
   const saveMutation = useMutation({
     mutationFn: async (formData: FormData) => {
@@ -114,10 +115,11 @@ export function FaqsTab() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState({ question: "", answer: "", sort_order: "0" });
 
-  const { data = [], isLoading } = useQuery({
+  const { data: rawData, isLoading } = useQuery({
     queryKey: ["cms-faqs"],
     queryFn: () => CmsApi.getFaqs(),
   });
+  const data = Array.isArray(rawData) ? rawData : [];
 
   const saveMutation = useMutation({
     mutationFn: async (payload: any) => {
@@ -185,10 +187,11 @@ export function FeaturesTab() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState({ title: "", description: "", icon: "", sort_order: "0" });
 
-  const { data = [], isLoading } = useQuery({
+  const { data: rawData, isLoading } = useQuery({
     queryKey: ["cms-features"],
     queryFn: () => CmsApi.getFeatures(),
   });
+  const data = Array.isArray(rawData) ? rawData : [];
 
   const saveMutation = useMutation({
     mutationFn: async (payload: any) => {

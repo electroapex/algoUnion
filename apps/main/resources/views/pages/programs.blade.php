@@ -4,11 +4,11 @@
   <!-- HERO SECTION -->
   <section class="relative overflow-hidden px-6 pt-20 pb-8">
     <x-blobs />
-    <div class="relative mx-auto max-w-5xl text-center animate-reveal">
+    <div class="relative mx-auto max-w-5xl text-center reveal-fade-up">
       <span class="text-xs font-bold uppercase tracking-widest text-brand">
         Programs
       </span>
-      <h1 class="mt-4 text-5xl font-black leading-tight tracking-tight md:text-6xl">
+      <h1 class="mt-4 text-4xl font-black leading-tight tracking-tight sm:text-5xl md:text-6xl">
         Ten paths to becoming an <span class="gradient-text">elite engineer</span>
       </h1>
       <p class="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
@@ -107,7 +107,7 @@
           ];
         @endphp
         @foreach($programs as $p)
-          <article class="group flex flex-col rounded-3xl glass p-7 transition-all hover:-translate-y-1 hover:shadow-glow">
+          <article class="group flex flex-col rounded-3xl glass p-7 card-hover reveal-fade-up" data-delay="{{ min($loop->index * 0.05, 0.3) }}">
             <div class="flex items-center gap-4">
               <div class="grid h-12 w-12 place-items-center rounded-2xl gradient-bg text-white shadow-glow">
                 <x-icon name="{{ $p['icon'] }}" class="h-6 w-6" />

@@ -1,0 +1,421 @@
+/* ============================================================
+   Animation System - Algo Union
+   GPU-accelerated (transform, opacity only).
+   Mobile-optimized with reduced effects on small screens.
+   Respects prefers-reduced-motion.
+   ============================================================ */
+
+/* --- Shared Reveal Transition --- */
+.reveal-fade-up,
+.reveal-fade-down,
+.reveal-fade-left,
+.reveal-fade-right,
+.reveal-zoom-in,
+.reveal-scale-up,
+.reveal-fade-in {
+  opacity: 0;
+  transition:
+    opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal-fade-up.visible,
+.reveal-fade-down.visible,
+.reveal-fade-left.visible,
+.reveal-fade-right.visible,
+.reveal-zoom-in.visible,
+.reveal-scale-up.visible,
+.reveal-fade-in.visible {
+  opacity: 1;
+  transform: translateY(0) translateX(0) scale(1);
+}
+
+/* Fade In */
+.reveal-fade-in {}
+
+/* Fade Up */
+.reveal-fade-up {
+  transform: translateY(20px);
+}
+
+/* Fade Down */
+.reveal-fade-down {
+  transform: translateY(-20px);
+}
+
+/* Fade Left */
+.reveal-fade-left {
+  transform: translateX(-20px);
+}
+
+/* Fade Right */
+.reveal-fade-right {
+  transform: translateX(20px);
+}
+
+/* Zoom In */
+.reveal-zoom-in {
+  transform: scale(0.92);
+}
+
+/* Scale Up */
+.reveal-scale-up {
+  transform: scale(0.88);
+}
+
+/* --- Stagger Children --- */
+.stagger-children > * {
+  transition-delay: calc(var(--stagger-index, 0) * 0.08s);
+}
+
+/* --- Scroll Progress Bar --- */
+#scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: var(--gradient-brand);
+  z-index: 9999;
+  width: 0%;
+  transition: width 50ms linear;
+}
+
+/* --- Scroll-to-Top Button --- */
+#scroll-to-top {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  z-index: 1000;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--gradient-brand);
+  color: white;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-glow);
+  opacity: 0;
+  transform: translateY(20px) scale(0.8);
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#scroll-to-top.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+#scroll-to-top:hover {
+  transform: translateY(-2px) scale(1.05);
+}
+
+#scroll-to-top:active {
+  transform: translateY(0) scale(0.95);
+}
+
+/* --- Navbar Hide/Show --- */
+.navbar-hidden {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+.navbar-visible {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+/* --- Page Transition Overlay --- */
+#page-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  background: var(--background);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+#page-transition.active {
+  opacity: 1;
+}
+
+/* --- Button Ripple --- */
+.btn-ripple {
+  position: relative;
+  overflow: hidden;
+}
+.ripple-effect {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  transform: scale(0);
+  animation: ripple-anim 0.6s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes ripple-anim {
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+/* --- Card Hover Effects --- */
+.card-hover {
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.card-hover:hover {
+  transform: translateY(-4px) scale(1.01);
+}
+
+/* --- Link Underline Animation --- */
+.link-underline {
+  position: relative;
+  text-decoration: none;
+}
+.link-underline::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: var(--gradient-brand);
+  transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.link-underline:hover::after {
+  width: 100%;
+}
+
+/* --- Skeleton Loading --- */
+.skeleton {
+  background: linear-gradient(90deg,
+    var(--muted) 25%,
+    color-mix(in oklab, var(--muted) 60%, var(--background)) 50%,
+    var(--muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+  border-radius: var(--radius);
+}
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* --- Form Animations --- */
+.form-input {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Validation message animation */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+.field-error {
+  animation: shake 0.4s ease;
+}
+
+/* --- Tooltip Micro-interaction --- */
+.tooltip-micro {
+  position: relative;
+}
+.tooltip-micro::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) scale(0.9);
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.tooltip-micro:hover::after {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+
+/* --- Accordion Smooth Animation --- */
+.faq-answer {
+  overflow: hidden;
+  transition: max-height 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 0.25s ease;
+  max-height: 0;
+  opacity: 0;
+}
+.faq-answer.open {
+  max-height: 500px;
+  opacity: 1;
+}
+.faq-chevron {
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.faq-chevron.open {
+  transform: rotate(180deg);
+}
+
+/* --- Modal/Dialog Animations --- */
+@keyframes modal-in {
+  from { opacity: 0; transform: scale(0.95) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes modal-out {
+  from { opacity: 1; transform: scale(1) translateY(0); }
+  to { opacity: 0; transform: scale(0.95) translateY(10px); }
+}
+.modal-animate-in {
+  animation: modal-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.modal-animate-out {
+  animation: modal-out 0.2s ease forwards;
+}
+
+/* --- Toggle Switch Animation --- */
+.toggle-micro {
+  transition: background 0.3s ease, transform 0.2s ease;
+}
+.toggle-micro:active {
+  transform: scale(0.95);
+}
+
+/* --- Notification Toast --- */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(100%) scale(0.9); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes toast-out {
+  from { opacity: 1; transform: translateX(0) scale(1); }
+  to { opacity: 0; transform: translateX(100%) scale(0.9); }
+}
+.toast-animate-in {
+  animation: toast-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.toast-animate-out {
+  animation: toast-out 0.2s ease forwards;
+}
+
+/* ============================================================
+   MOBILE OPTIMIZATIONS
+   ============================================================ */
+@media (max-width: 768px) {
+  /* Shorter reveal durations */
+  .reveal-fade-up,
+  .reveal-fade-down,
+  .reveal-fade-left,
+  .reveal-fade-right,
+  .reveal-zoom-in,
+  .reveal-scale-up,
+  .reveal-fade-in {
+    transition-duration: 0.35s;
+  }
+
+  /* Smaller translate distances */
+  .reveal-fade-up { transform: translateY(12px); }
+  .reveal-fade-down { transform: translateY(-12px); }
+  .reveal-fade-left { transform: translateX(-12px); }
+  .reveal-fade-right { transform: translateX(12px); }
+  .reveal-zoom-in { transform: scale(0.95); }
+  .reveal-scale-up { transform: scale(0.93); }
+
+  /* Reduce stagger */
+  .stagger-children > * {
+    transition-delay: calc(var(--stagger-index, 0) * 0.04s);
+  }
+
+  /* Disable expensive glass blur on mobile */
+  .glass, .glass-strong {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* Disable gradient animation (background-position repaints) */
+  .animate-gradient {
+    animation: none !important;
+    background-size: 100% !important;
+  }
+
+  /* Disable floating blob animations on mobile */
+  .animate-float, .animate-float-slow {
+    animation: none !important;
+  }
+
+  /* Reduce blob blur severity */
+  .blob {
+    filter: blur(40px) !important;
+    opacity: 0.25 !important;
+  }
+
+  /* Disable parallax on mobile */
+  .parallax-slow, .parallax-medium, .parallax-fast {
+    transform: none !important;
+  }
+
+  /* Reduce card hover lift */
+  .card-hover:hover {
+    transform: translateY(-2px) scale(1.005);
+  }
+
+  /* Disable expensive box-shadow on mobile buttons */
+  .shadow-glow {
+    box-shadow: none !important;
+  }
+
+  /* Reduce skeleton animation speed */
+  .skeleton {
+    animation-duration: 2.5s;
+  }
+}
+
+/* ============================================================
+   ACCESSIBILITY: prefers-reduced-motion
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal-fade-up,
+  .reveal-fade-down,
+  .reveal-fade-left,
+  .reveal-fade-right,
+  .reveal-zoom-in,
+  .reveal-scale-up,
+  .reveal-fade-in {
+    opacity: 1;
+    transform: none;
+  }
+
+  #scroll-to-top {
+    display: none;
+  }
+
+  .parallax-slow,
+  .parallax-medium,
+  .parallax-fast {
+    transform: none !important;
+  }
+
+  .animate-float,
+  .animate-float-slow {
+    animation: none !important;
+  }
+
+  .glass, .glass-strong {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}

@@ -15,13 +15,13 @@
         <x-blobs />
         <div class="relative mx-auto max-w-7xl">
             <div class="grid items-center gap-12 lg:grid-cols-2">
-                <div class="animate-reveal">
+                <div class="reveal-fade-left">
           <span
               class="inline-flex items-center gap-2 rounded-full glass px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-foreground/70">
             <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
             Cohort 08 · Applications Open
           </span>
-                    <h1 class="mt-6 text-5xl font-black leading-[1.05] tracking-tight md:text-7xl">
+                    <h1 class="mt-6 text-4xl font-black leading-[1.15] tracking-tight sm:text-5xl md:text-7xl md:leading-[1.05]">
                         {!! $hero ? htmlspecialchars($hero->title) : 'Join the <span class="gradient-text animate-gradient">Algo Union</span> Internship Program' !!}
                     </h1>
                     <p class="mt-6 max-w-xl text-lg text-muted-foreground">
@@ -39,20 +39,20 @@
                         @else
                             <a
                                 href="/apply"
-                                class="group inline-flex items-center gap-2 rounded-2xl gradient-bg animate-gradient px-6 py-3.5 text-sm font-semibold text-white shadow-glow transition-transform hover:scale-[1.03]"
+                                class="group inline-flex items-center gap-2 rounded-2xl gradient-bg animate-gradient px-6 py-3.5 text-sm font-semibold text-white shadow-glow transition-transform hover:scale-[1.03] btn-ripple"
                             >
                                 Apply Now
                                 <x-icon name="arrow-right" class="h-4 w-4 transition-transform group-hover:translate-x-1" />
                             </a>
                             <a
                                 href="/programs"
-                                class="inline-flex items-center gap-2 rounded-2xl glass px-6 py-3.5 text-sm font-semibold transition-transform hover:scale-[1.03]"
+                                class="inline-flex items-center gap-2 rounded-2xl glass px-6 py-3.5 text-sm font-semibold transition-transform hover:scale-[1.03] btn-ripple"
                             >
                                 Explore Programs
                             </a>
                         @endif
                     </div>
-                    <div class="mt-10 flex items-center gap-6 text-sm text-muted-foreground">
+                    <div class="mt-10 flex flex-wrap items-center gap-4 sm:gap-6 text-sm text-muted-foreground">
                         <div class="flex -space-x-2">
                             @for ($i = 0; $i < 4; $i++)
                                 <div
@@ -70,7 +70,7 @@
                 </div>
 
                 <!-- Animated Code Card -->
-                <div class="relative animate-reveal" style="animation-delay: 0.15s">
+                <div class="relative reveal-fade-right" data-delay="0.1">
                     <div class="relative rounded-3xl glass-strong p-6 shadow-glass">
                         <div class="flex items-center gap-2">
                             <span class="h-3 w-3 rounded-full bg-red-400"></span>
@@ -126,8 +126,8 @@ await you
             <div class="mt-20 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach($stats as $index => $s)
                     <div
-                        class="rounded-2xl glass p-6 transition-transform hover:-translate-y-1 animate-reveal"
-                        style="animation-delay: {{ 0.1 * $index }}s"
+                        class="rounded-2xl glass p-6 card-hover reveal-zoom-in"
+                        data-delay="{{ 0.1 * $index }}"
                     >
                         <x-icon name="{{ $s['icon'] }}" class="h-6 w-6 text-brand" />
                         <div class="mt-4 text-3xl font-black gradient-text">
@@ -175,8 +175,8 @@ await you
                         ]
                     ];
                 @endphp
-                @foreach($aboutItems as $v)
-                    <div class="group rounded-3xl glass p-8 transition-all hover:shadow-glow">
+                @foreach($aboutItems as $index => $v)
+                    <div class="group rounded-3xl glass p-8 transition-all hover:shadow-glow card-hover reveal-fade-up" data-delay="{{ $index * 0.1 }}">
                         <div class="grid h-12 w-12 place-items-center rounded-2xl gradient-bg text-white shadow-glow">
                             <x-icon name="{{ $v['icon'] }}" class="h-6 w-6" />
                         </div>
@@ -201,9 +201,9 @@ await you
                 </p>
             </div>
 
-            <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 stagger-children">
                 @foreach($features as $b)
-                    <div class="rounded-2xl glass p-6 transition-transform hover:-translate-y-1">
+                    <div class="rounded-2xl glass p-6 card-hover reveal-fade-up" data-delay="{{ min($loop->index * 0.05, 0.3) }}">
                         <div class="grid h-11 w-11 place-items-center rounded-xl bg-brand/10 text-brand">
                             <x-icon name="{{ $b->icon ?? 'star' }}" class="h-5 w-5" />
                         </div>
@@ -234,10 +234,10 @@ await you
                     'GraphQL', 'Docker', 'Kubernetes', 'AWS', 'TensorFlow', 'Figma', 'Tailwind', 'Swift', 'Flutter', 'React Native', 'XML', 'JetPack Compose', 'Java', 'Kotlin'
                 ];
             @endphp
-            <div class="flex flex-wrap justify-center gap-3">
+            <div class="flex flex-wrap justify-center gap-3 stagger-children">
                 @foreach($techs as $t)
                     <span
-                        class="rounded-full glass px-5 py-2.5 text-sm font-medium transition-transform hover:scale-105 hover:shadow-glow">
+                        class="rounded-full glass px-5 py-2.5 text-sm font-medium transition-transform hover:scale-105 hover:shadow-glow reveal-scale-up">
             {{ $t }}
           </span>
                 @endforeach
@@ -284,7 +284,7 @@ await you
                     ];
                 @endphp
                 @foreach($process as $index => $p)
-                    <div class="relative rounded-3xl glass p-6">
+                    <div class="relative rounded-3xl glass p-6 reveal-fade-up card-hover" data-delay="{{ $index * 0.08 }}">
                         <div class="text-6xl font-black gradient-text opacity-40">
                             {{ $p['step'] }}
                         </div>
@@ -314,9 +314,9 @@ await you
                 </p>
             </div>
             
-            <div class="grid gap-6 sm:grid-cols-2 md:grid-cols-4">
+            <div class="grid gap-6 sm:grid-cols-2 md:grid-cols-4 stagger-children">
                 @foreach($teamMembers as $m)
-                    <div class="rounded-3xl glass p-6 text-center hover:-translate-y-1 transition-transform">
+                    <div class="rounded-3xl glass p-6 text-center card-hover reveal-fade-up">
                         @if($m->image_url)
                             <img src="{{ $m->image_url }}" alt="{{ $m->name }}" class="h-24 w-24 mx-auto rounded-full object-cover mb-4">
                         @else
@@ -346,9 +346,9 @@ await you
                 </p>
             </div>
 
-            <div class="grid gap-6 md:grid-cols-3">
+            <div class="grid gap-6 md:grid-cols-3 stagger-children">
                 @foreach($testimonials as $t)
-                    <div class="rounded-3xl glass p-8">
+                    <div class="rounded-3xl glass p-8 reveal-zoom-in card-hover">
                         <x-icon name="quote" class="h-6 w-6 text-brand" />
                         <p class="mt-4 text-sm leading-relaxed text-foreground/80">
                             "{{ $t->quote }}"
@@ -409,24 +409,24 @@ await you
 
   <!-- CTA -->
   <section class="relative px-6 py-24">
-    <div class="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] gradient-bg animate-gradient p-12 shadow-glow md:p-16">
+    <div class="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] gradient-bg animate-gradient p-6 sm:p-12 shadow-glow md:p-16 reveal-scale-up">
       <div
         class="absolute inset-0 opacity-20"
         style="background-image: radial-gradient(circle at 20% 20%, white 1px, transparent 1px); background-size: 24px 24px;"
       ></div>
       <div class="relative text-center text-white">
-        <h2 class="text-4xl font-black leading-tight md:text-5xl">
+        <h2 class="text-3xl font-black leading-tight sm:text-4xl md:text-5xl">
           Ready to become elite?
         </h2>
         <p class="mx-auto mt-4 max-w-xl text-white/80">
           Applications for the next cohort close soon. It takes ten minutes.
         </p>
-        <a
-          href="/apply"
-          class="mt-8 inline-flex items-center gap-2 rounded-2xl bg-white px-8 py-4 text-sm font-bold text-[#121316] transition-transform hover:scale-[1.03]"
-        >
-          Apply to Algo Union <x-icon name="arrow-right" class="h-4 w-4" />
-        </a>
+                            <a
+                                href="/apply"
+                                class="mt-8 inline-flex items-center gap-2 rounded-2xl bg-white px-8 py-4 text-sm font-bold text-[#121316] transition-transform hover:scale-[1.03] btn-ripple"
+                            >
+                                Apply to Algo Union <x-icon name="arrow-right" class="h-4 w-4" />
+                            </a>
       </div>
     </div>
   </section>
